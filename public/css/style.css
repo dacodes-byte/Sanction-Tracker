@@ -7,7 +7,9 @@
 /* ---------- 1. Design tokens (palette from CLAUDE.md) ---------- */
 :root {
   --orange: #F44A22;      /* primary: buttons, active states, key numbers */
-  --orange-ink: #C2361A;  /* orange for small text on light backgrounds */
+  /* Orange for SMALL text. Darker than the original #C2361A, which was only 4.25:1 on
+     --grey (cards, table rows). This one is 5.3:1 on grey and 6.5:1 on silver. */
+  --orange-ink: #A82E15;
   --midnight: #161616;    /* header, headings, body text */
   --silver: #FEF8E8;      /* page background */
   --grey: #E4E2E3;        /* cards, stripes, input backgrounds */
@@ -348,8 +350,8 @@ video {
   font-weight: 800;
 }
 
-/* Large orange number: orange is OK here because the text is big and bold */
-.stat--accent dd { color: var(--orange); font-size: 1.75rem; }
+/* Key number: orange-ink, because plain orange on grey is only 2.8:1 (large text needs 3:1) */
+.stat--accent dd { color: var(--orange-ink); font-size: 1.75rem; }
 
 .detail-layout {
   display: grid;
