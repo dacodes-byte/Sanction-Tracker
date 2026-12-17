@@ -1,0 +1,262 @@
+// logic.js — the business rules of Sanction Tracker.
+//
+// PURE functions only: they get values in and return values out.
+// No DOM, no fetch, no localStorage, no "new Date()" inside — the caller passes `today`.
+// That makes them easy to test and lets the server reuse the same rules later.
+//
+// Every function checks its inputs and THROWS an Error with a clear message when
+// something is wrong. The pages call them inside try/catch and show error.message.
+
+export const FEE_CATEGORIES = ['Membership Due', 'Event Fee', 'Uniform', 'Sanction', 'Other'];
+export const STUDENT_ID_PATTERN = /^\d{4}-\d{5}$/; // e.g. 2023-01234
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;      // e.g. 2026-09-30
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// ===================== Small private helpers =====================
+
+// Money is rounded to centavos so 0.1 + 0.2 shows as 0.30, not 0.30000000000000004
+const roundMoney = (amount) => Math.round(amount * 100) / 100;
+
+const requirePositive = (value, label) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`${label} must be a number greater than 0.`);
+  }
+};
+
+const requireNonNegative = (value, label) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`${label} must be a number that is 0 or more.`);
+  }
+};
+
+const requireList = (value, label) => {
+  if (!Array.isArray(value)) throw new Error(`${label} must be a list.`);
+};
+
+// Turns a date into a whole "day number" so we can subtract days safely.
+// Accepts a "YYYY-MM-DD" string or a Date object (for `today`).
+const toDayNumber = (value, label) => {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new Error(`${label} is not a valid date.`);
+    return Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) / MS_PER_DAY;
+  }
+
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+    throw new Error(`${label} must be a date like 2026-09-30.`);
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+  const time = Date.UTC(year, month - 1, day);
+  // Date.UTC quietly "rolls over" impossible dates (Feb 30 → Mar 2), so check it stayed the same
+  const check = new Date(time);
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    throw new Error(`${label} is not a real calendar date.`);
+  }
+  return time / MS_PER_DAY;
+};
+
+// Adds up amountPaid of a list of payments (each must be > 0)
+const sumPayments = (payments) =>
+  payments.reduce((sum, payment, index) => {
+    requirePositive(payment?.amountPaid, `Payment #${index + 1} amount`);
+    return sum + payment.amountPaid;
+  }, 0);
+
+// The most recent paidDate in a list ("YYYY-MM-DD" strings compare correctly as text)
+const latestPaidDate = (payments) =>
+  payments.reduce((latest, { paidDate }) => {
+    toDayNumber(paidDate, 'Paid date');
+    return paidDate > latest ? paidDate : latest;
+  }, payments[0].paidDate);
+
+const checkFee = (fee) => {
+  if (!fee || typeof fee !== 'object') throw new Error('Fee is missing.');
+  requirePositive(fee.amount, 'Fee amount');
+};
+
+// Form values arrive as text: '' means "nothing typed"
+const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
+const toNumber = (value) => (value === '' || value === null || value === undefined ? NaN : Number(value));
+// For optional number fields: nothing typed → 0
+const optionalNumber = (value) => (String(value ?? '').trim() === '' ? 0 : Number(value));
+
+// ===================== Business rules =====================
+
+/**
+ * Remaining balance after payments. Never below 0 (overpayment is not "negative debt").
+ * computeBalance(150, [{ amountPaid: 100 }]) → 50
+ */
+export const computeBalance = (amountDue, payments) => {
+  requirePositive(amountDue, 'Amount due');
+  requireList(payments, 'Payments');
+  return Math.max(0, roundMoney(amountDue - sumPayments(payments)));
+};
+
+/**
+ * Late penalty in PHP: days late × rate per day, but not more than the cap (0 = no cap).
+ * computePenalty('2026-11-15', '2026-11-20', 5, 50) → 25
+ */
+export const computePenalty = (dueDate, paidDate, ratePerDay, cap = 0) => {
+  const dueDay = toDayNumber(dueDate, 'Due date');
+  const paidDay = toDayNumber(paidDate, 'Paid date');
+  requireNonNegative(ratePerDay, 'Penalty per day');
+  requireNonNegative(cap, 'Penalty cap');
+
+  const daysLate = Math.max(0, paidDay - dueDay); // paid early or on time → 0 days late
+  const penalty = daysLate * ratePerDay;
+  return roundMoney(cap > 0 ? Math.min(penalty, cap) : penalty);
+};
+
+/**
+ * "Paid" | "Partial" | "Unpaid" | "Overdue"
+ * Order matters: fully paid wins; otherwise past the due date is Overdue
+ * (even if partly paid); otherwise Partial if something was paid; else Unpaid.
+ */
+export const getPaymentStatus = (amountDue, totalPaid, dueDate, today) => {
+  requirePositive(amountDue, 'Amount due');
+  requireNonNegative(totalPaid, 'Total paid');
+  const isPastDue = toDayNumber(today, 'Today') > toDayNumber(dueDate, 'Due date');
+
+  if (roundMoney(totalPaid) >= roundMoney(amountDue)) return 'Paid';
+  if (isPastDue) return 'Overdue';
+  if (totalPaid > 0) return 'Partial';
+  return 'Unpaid';
+};
+
+/**
+ * Groups payments by student ID: { '2023-01234': [payment, payment], ... }
+ * (A student may pay a fee in parts.)
+ */
+export const groupByStudent = (payments) => {
+  requireList(payments, 'Payments');
+  const groups = {};
+  payments.forEach((payment) => {
+    const { studentId } = payment;
+    if (!STUDENT_ID_PATTERN.test(studentId ?? '')) {
+      throw new Error(`Student ID "${studentId}" must look like 2023-01234.`);
+    }
+    if (!groups[studentId]) groups[studentId] = [];
+    groups[studentId].push(payment);
+  });
+  return groups;
+};
+
+/**
+ * Everything about ONE student for ONE fee: { totalPaid, penalty, amountDue, balance, status }
+ * The late penalty runs until the student finished paying the fee amount;
+ * if they have not finished yet, it keeps running until today.
+ */
+export const summarizeStudent = (fee, studentPayments, today) => {
+  checkFee(fee);
+  requireList(studentPayments, 'Payments');
+
+  const totalPaid = roundMoney(sumPayments(studentPayments));
+  const penaltyUntil = totalPaid >= fee.amount ? latestPaidDate(studentPayments) : today;
+  const penalty = computePenalty(fee.dueDate, penaltyUntil, fee.penaltyPerDay ?? 0, fee.penaltyCap ?? 0);
+  const amountDue = roundMoney(fee.amount + penalty);
+
+  return {
+    totalPaid,
+    penalty,
+    amountDue,
+    balance: computeBalance(amountDue, studentPayments),
+    status: getPaymentStatus(amountDue, totalPaid, fee.dueDate, today),
+  };
+};
+
+/**
+ * Collection summary for one fee:
+ * { collected, percent, paidCount, studentCount }
+ * percent = how many of the students who paid something have paid in full.
+ * (There is no member list yet, so we cannot count people who paid nothing.)
+ */
+export const summarizeCollection = (fee, payments, today) => {
+  checkFee(fee);
+  requireList(payments, 'Payments');
+
+  const students = Object.values(groupByStudent(payments)).map((studentPayments) =>
+    summarizeStudent(fee, studentPayments, today),
+  );
+  const paidCount = students.filter(({ status }) => status === 'Paid').length;
+  const studentCount = students.length;
+
+  return {
+    collected: roundMoney(sumPayments(payments)),
+    percent: studentCount === 0 ? 0 : Math.round((paidCount / studentCount) * 100),
+    paidCount,
+    studentCount,
+  };
+};
+
+// ===================== Validation (returns cleaned data) =====================
+
+/**
+ * Checks fee form data and returns a clean object with real numbers.
+ * Throws on the FIRST problem found.
+ */
+export const validateFee = (data) => {
+  if (!data || typeof data !== 'object') throw new Error('Fee details are missing.');
+
+  const title = cleanText(data.title);
+  if (title.length < 3 || title.length > 80) throw new Error('Title must be 3 to 80 characters.');
+
+  const category = cleanText(data.category);
+  if (!FEE_CATEGORIES.includes(category)) {
+    throw new Error(`Category must be one of: ${FEE_CATEGORIES.join(', ')}.`);
+  }
+
+  const description = cleanText(data.description);
+  if (description.length > 300) throw new Error('Description must be 300 characters or less.');
+
+  const amount = toNumber(data.amount);
+  requirePositive(amount, 'Amount');
+
+  const dueDate = cleanText(data.dueDate);
+  toDayNumber(dueDate, 'Due date');
+
+  // Optional: an empty box means 0
+  const penaltyPerDay = optionalNumber(data.penaltyPerDay);
+  const penaltyCap = optionalNumber(data.penaltyCap);
+  requireNonNegative(penaltyPerDay, 'Penalty per day');
+  requireNonNegative(penaltyCap, 'Maximum penalty');
+
+  return {
+    title,
+    description,
+    category,
+    amount: roundMoney(amount),
+    dueDate,
+    penaltyPerDay: roundMoney(penaltyPerDay),
+    penaltyCap: roundMoney(penaltyCap),
+  };
+};
+
+/**
+ * Checks payment form data and returns a clean object with a real number amount.
+ * Throws on the FIRST problem found.
+ */
+export const validatePayment = (data) => {
+  if (!data || typeof data !== 'object') throw new Error('Payment details are missing.');
+
+  const studentName = cleanText(data.studentName);
+  if (studentName.length < 2 || studentName.length > 100) {
+    throw new Error('Student name must be 2 to 100 characters.');
+  }
+
+  const studentId = cleanText(data.studentId);
+  if (!STUDENT_ID_PATTERN.test(studentId)) {
+    throw new Error('Student ID must use the format YYYY-NNNNN, e.g. 2023-01234.');
+  }
+
+  const amountPaid = toNumber(data.amountPaid);
+  requirePositive(amountPaid, 'Amount paid');
+
+  const paidDate = cleanText(data.paidDate);
+  toDayNumber(paidDate, 'Date paid');
+
+  const orNumber = cleanText(data.orNumber);
+  if (orNumber.length < 1 || orNumber.length > 30) throw new Error('OR number must be 1 to 30 characters.');
+
+  return { studentName, studentId, amountPaid: roundMoney(amountPaid), paidDate, orNumber };
+};
