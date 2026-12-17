@@ -5,6 +5,9 @@
 //
 // Flow:  user acts → view calls the handler we gave it → controller asks the model
 //        to change data → controller gives the views the new data to show.
+//
+// Activity 5: the model talks to the server, so its load/change functions are async.
+// The controller awaits them; nothing else about the flow changed.
 import * as model from './model.js';
 import { formatPeso } from './format.js';
 import { groupByStudent, summarizeStudent, summarizeCollection } from './logic.js';
@@ -17,14 +20,15 @@ import paymentFormView from './views/PaymentFormView.js';
 import feeFormView from './views/FeeFormView.js';
 import authView from './views/AuthView.js';
 
-// ?id=fee-2 in the address bar → 'fee-2' (or null when there is none)
+// ?id=2 in the address bar → '2' (or null when there is none)
 const getIdFromUrl = () => new URLSearchParams(window.location.search).get('id');
 
 // ===================== Home page: fee list =====================
 
-const controlFeeList = () => {
+const controlFeeList = async () => {
   try {
-    feeListView.renderSpinner(); // instant with localStorage; matters once we fetch from a server
+    feeListView.renderSpinner(); // shown while the server answers
+    await model.loadFees();
     const today = new Date();
 
     // Give each fee its "x of y fully paid" numbers (logic.js may throw on bad data)
@@ -67,10 +71,10 @@ const refreshPayments = (fee) => {
   return students;
 };
 
-const controlAddPayment = (feeId, data) => {
+const controlAddPayment = async (feeId, data) => {
   try {
     const fee = model.getFee(feeId);
-    const payment = model.addPayment(feeId, data); // validates; throws on bad data or used OR number
+    const payment = await model.addPayment(feeId, data); // throws on bad data or a used OR number
     const students = refreshPayments(fee);
     const { balance, status } = students[payment.studentId];
 
@@ -85,18 +89,18 @@ const controlAddPayment = (feeId, data) => {
   }
 };
 
-const controlDeletePayment = (feeId, paymentId) => {
+const controlDeletePayment = async (feeId, paymentId) => {
   try {
-    model.deletePayment(paymentId);
+    await model.deletePayment(paymentId);
     refreshPayments(model.getFee(feeId));
   } catch (error) {
     paymentListView.renderError(error.message);
   }
 };
 
-const controlDeleteFee = (feeId) => {
+const controlDeleteFee = async (feeId) => {
   try {
-    model.deleteFee(feeId);
+    await model.deleteFee(feeId);
     window.location.assign('index.html');
   } catch (error) {
     feeDetailView.renderError(error.message);
@@ -110,16 +114,17 @@ const showDetailError = (message) => {
   paymentFormView.hide();
 };
 
-const initDetailPage = () => {
+const initDetailPage = async () => {
   const feeId = getIdFromUrl();
-  const fee = model.getFee(feeId);
 
-  if (!fee) {
-    showDetailError();
+  if (!feeId) {
+    showDetailError(); // no ?id= at all → the view's default "Fee not found"
     return;
   }
 
   try {
+    await model.loadFee(feeId); // 404 from the server → error message below
+    const fee = model.getFee(feeId);
     feeDetailView.render(fee);
     refreshPayments(fee);
   } catch (error) {
@@ -135,26 +140,27 @@ const initDetailPage = () => {
 
 // ===================== Create / edit fee page =====================
 
-const controlSaveFee = (feeId, data) => {
+const controlSaveFee = async (feeId, data) => {
   try {
     // feeId is null when creating. Both functions validate and throw on bad data.
-    const fee = feeId ? model.updateFee(feeId, data) : model.addFee(data);
+    const fee = feeId ? await model.updateFee(feeId, data) : await model.addFee(data);
     window.location.assign(`fee.html?id=${encodeURIComponent(fee.id)}`);
   } catch (error) {
     feeFormView.renderError(error.message);
   }
 };
 
-const initFeeFormPage = () => {
+const initFeeFormPage = async () => {
   const feeId = getIdFromUrl();
 
   if (feeId) {
-    const fee = model.getFee(feeId);
-    if (!fee) {
-      feeFormView.renderPageError('This fee was not found, so it cannot be edited.');
+    try {
+      await model.loadFee(feeId);
+    } catch (error) {
+      feeFormView.renderPageError(`This fee cannot be edited. ${error.message}`);
       return;
     }
-    feeFormView.showEditMode(fee);
+    feeFormView.showEditMode(model.getFee(feeId));
   }
 
   feeFormView.addHandlerSubmit((data) => controlSaveFee(feeId, data));
@@ -163,14 +169,12 @@ const initFeeFormPage = () => {
 // ===================== Log in / register =====================
 
 const controlAuth = () => {
-  authView.renderMessage('Looks good! Accounts will work once the server is added in a later version.');
+  authView.renderMessage('Looks good! Accounts are added in the next version (Activity 6).');
 };
 
 // ===================== Start =====================
 
 const init = () => {
-  model.loadState();
-
   const { page } = document.body.dataset;
   if (page === 'list') controlFeeList();
   if (page === 'detail') initDetailPage();
