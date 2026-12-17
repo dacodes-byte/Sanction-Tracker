@@ -1,0 +1,213 @@
+# requests.http — tests for every API endpoint, success AND failure cases.
+#
+# How to use: install the "REST Client" extension in VS Code, run `npm start`,
+# then click "Send Request" above any request. Run them from top to bottom:
+# later requests use the id of the fee created in "createFee".
+#
+# The data is in memory: restarting the server resets it to the sample data.
+
+@baseUrl = http://localhost:3000/api
+
+############################################################
+# GET /api/fees — list (with search, category, pages)
+############################################################
+
+### 200 — all fees (each includes its payments)
+GET {{baseUrl}}/fees
+
+### 200 — search in title/description + filter by category
+GET {{baseUrl}}/fees?search=shirt&category=Uniform
+
+### 200 — page 2, 4 fees per page
+GET {{baseUrl}}/fees?page=2&limit=4
+
+### 400 — page must be 1 or more
+GET {{baseUrl}}/fees?page=0
+
+### 400 — limit must be 1 to 100
+GET {{baseUrl}}/fees?limit=500
+
+### 400 — unknown category
+GET {{baseUrl}}/fees?category=Food
+
+############################################################
+# GET /api/fees/:id — one fee with its payments
+############################################################
+
+### 200 — fee 2 and its payments
+GET {{baseUrl}}/fees/2
+
+### 400 — id is not a number
+GET {{baseUrl}}/fees/abc
+
+### 404 — no fee with this id
+GET {{baseUrl}}/fees/999
+
+############################################################
+# POST /api/fees — create
+############################################################
+
+### 201 — create a fee (its id is used by the requests below)
+# @name createFee
+POST {{baseUrl}}/fees
+Content-Type: application/json
+
+{
+  "title": "Department Week T-shirt",
+  "description": "Shirt for Department Week. Sizes S to XXL.",
+  "category": "Uniform",
+  "amount": 280,
+  "dueDate": "2027-02-15",
+  "penaltyPerDay": 5,
+  "penaltyCap": 30
+}
+
+### 400 — amount must be greater than 0
+POST {{baseUrl}}/fees
+Content-Type: application/json
+
+{
+  "title": "Free fee",
+  "category": "Other",
+  "amount": 0,
+  "dueDate": "2027-02-15"
+}
+
+### 400 — missing title (the server reports the first problem it finds)
+POST {{baseUrl}}/fees
+Content-Type: application/json
+
+{
+  "category": "Other",
+  "amount": 50,
+  "dueDate": "2027-02-30"
+}
+
+### 400 — body is not valid JSON
+POST {{baseUrl}}/fees
+Content-Type: application/json
+
+{ "title": "Broken
+
+############################################################
+# PUT /api/fees/:id — update
+############################################################
+
+### 200 — change the created fee's amount
+PUT {{baseUrl}}/fees/{{createFee.response.body.id}}
+Content-Type: application/json
+
+{
+  "title": "Department Week T-shirt",
+  "description": "Shirt for Department Week. Sizes S to XXL.",
+  "category": "Uniform",
+  "amount": 300,
+  "dueDate": "2027-02-15",
+  "penaltyPerDay": 5,
+  "penaltyCap": 30
+}
+
+### 400 — category not allowed
+PUT {{baseUrl}}/fees/{{createFee.response.body.id}}
+Content-Type: application/json
+
+{
+  "title": "Department Week T-shirt",
+  "category": "Food",
+  "amount": 300,
+  "dueDate": "2027-02-15"
+}
+
+### 404 — no fee with this id
+PUT {{baseUrl}}/fees/999
+Content-Type: application/json
+
+{
+  "title": "Does not exist",
+  "category": "Other",
+  "amount": 10,
+  "dueDate": "2027-02-15"
+}
+
+############################################################
+# POST /api/fees/:id/payments — record a payment
+############################################################
+
+### 201 — record a payment for the created fee
+# @name createPayment
+POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+Content-Type: application/json
+
+{
+  "studentName": "Juan Dela Cruz",
+  "studentId": "2023-01234",
+  "amountPaid": 150,
+  "paidDate": "2027-02-10",
+  "orNumber": "OR-1001"
+}
+
+### 400 — student ID in the wrong format
+POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+Content-Type: application/json
+
+{
+  "studentName": "Juan Dela Cruz",
+  "studentId": "23-1234",
+  "amountPaid": 150,
+  "paidDate": "2027-02-10",
+  "orNumber": "OR-1002"
+}
+
+### 409 — OR number already recorded (same OR, different case)
+POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+Content-Type: application/json
+
+{
+  "studentName": "Maria Santos",
+  "studentId": "2024-05678",
+  "amountPaid": 100,
+  "paidDate": "2027-02-11",
+  "orNumber": "or-1001"
+}
+
+### 404 — fee does not exist
+POST {{baseUrl}}/fees/999/payments
+Content-Type: application/json
+
+{
+  "studentName": "Juan Dela Cruz",
+  "studentId": "2023-01234",
+  "amountPaid": 150,
+  "paidDate": "2027-02-10",
+  "orNumber": "OR-1003"
+}
+
+############################################################
+# DELETE /api/payments/:id
+############################################################
+
+### 204 — delete the payment created above
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.id}}
+
+### 404 — already deleted (send this after the one above)
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.id}}
+
+### 400 — id is not a number
+DELETE {{baseUrl}}/payments/abc
+
+############################################################
+# DELETE /api/fees/:id — also deletes the fee's payments
+############################################################
+
+### 204 — delete the created fee
+DELETE {{baseUrl}}/fees/{{createFee.response.body.id}}
+
+### 404 — already deleted (send this after the one above)
+DELETE {{baseUrl}}/fees/{{createFee.response.body.id}}
+
+############################################################
+# Anything else
+############################################################
+
+### 404 — unknown API route (JSON error from the notFound middleware)
+GET {{baseUrl}}/students
