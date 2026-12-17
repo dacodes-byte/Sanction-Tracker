@@ -103,14 +103,19 @@ const controlDeleteFee = (feeId) => {
   }
 };
 
+// The fee cannot be shown: show the message and hide the parts that need a fee
+const showDetailError = (message) => {
+  feeDetailView.renderError(message); // no message → the view's default "Fee not found"
+  paymentListView.hide();
+  paymentFormView.hide();
+};
+
 const initDetailPage = () => {
   const feeId = getIdFromUrl();
   const fee = model.getFee(feeId);
 
   if (!fee) {
-    feeDetailView.renderError(); // uses the view's default "Fee not found" message
-    paymentListView.hide();
-    paymentFormView.hide();
+    showDetailError();
     return;
   }
 
@@ -118,9 +123,7 @@ const initDetailPage = () => {
     feeDetailView.render(fee);
     refreshPayments(fee);
   } catch (error) {
-    feeDetailView.renderError(error.message);
-    paymentListView.hide();
-    paymentFormView.hide();
+    showDetailError(error.message);
     return;
   }
 
