@@ -3,112 +3,110 @@
 // Rules for this file (MVC):
 //   - It never touches the DOM (no document, no querySelector).
 //   - Views never import it. Only controller.js does.
-//   - Every change goes through a function here, which validates it (logic.js),
-//     saves it to localStorage, and only then updates the state.
-import { fees as sampleFees, payments as samplePayments } from './data.js';
-import { STORAGE_KEY } from './config.js';
+//   - Activity 5: the data lives on the server. This file is the ONLY place that
+//     talks to the REST API (with fetch). The state below is a copy of what the
+//     server sent, so the views can be drawn without asking the server again.
+import { API_URL } from './config.js';
 import { validateFee, validatePayment } from './logic.js';
 
-// The single source of truth while the page is open.
-// NOT exported: other files read data only through the functions below.
+// What the page currently knows. NOT exported: other files use the functions below.
 const state = {
   fees: [],
   payments: [],
 };
 
-// ---------- Saving and loading ----------
+// ---------- Talking to the server ----------
 
-// Save FIRST, change state SECOND. If saving fails (storage full or turned off),
-// it throws before the state is touched, so the screen never shows unsaved data.
-const save = (fees, payments) => {
+// One place for every API call. Returns the parsed JSON, or null for 204 No Content.
+// Throws an Error whose message can be shown to the user as it is.
+const request = async (path, options = {}) => {
+  let response;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ fees, payments }));
+    response = await fetch(`${API_URL}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
   } catch {
-    throw new Error('Could not save. Your browser storage may be full or turned off.');
+    // fetch itself only fails when the server cannot be reached at all
+    throw new Error('Cannot reach the server. Check that it is running (npm start).');
   }
-  state.fees = fees;
+
+  if (response.status === 204) return null;
+
+  // Every error from our server looks like { "error": "message" }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error ?? `The server answered with error ${response.status}.`);
+  return body;
+};
+
+// URL ids are text ("3") but the server sends numbers (3), so compare them as text
+const sameId = (a, b) => String(a) === String(b);
+
+// ---------- Loading ----------
+
+// Home page: every fee, each with its payments (the server includes them).
+// limit=100 is the most the API allows in one page.
+export const loadFees = async () => {
+  const { fees } = await request('/fees?limit=100');
+  // Split { ...fee, payments: [...] } into the two lists the rest of the app uses
+  state.fees = fees.map(({ payments, ...fee }) => fee);
+  state.payments = fees.flatMap((fee) => fee.payments);
+};
+
+// Fee page and edit form: one fee and its payments. A 404 becomes an Error here.
+export const loadFee = async (id) => {
+  const { payments, ...fee } = await request(`/fees/${encodeURIComponent(id)}`);
+  state.fees = [fee];
   state.payments = payments;
 };
 
-// Read saved data. First visit (or unreadable data) → start from a copy of the sample data.
-export const loadState = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); // null on first visit
-    if (saved && Array.isArray(saved.fees) && Array.isArray(saved.payments)) {
-      state.fees = saved.fees;
-      state.payments = saved.payments;
-      return;
-    }
-  } catch {
-    // Broken JSON or storage blocked: fall through and use the sample data
-  }
-  // { ...fee } makes a copy, so changing state never changes the sample arrays
-  state.fees = sampleFees.map((fee) => ({ ...fee }));
-  state.payments = samplePayments.map((payment) => ({ ...payment }));
-};
-
-// A short unique id, e.g. "fee-lq2x9k3a7f". Time part + random part.
-const makeId = (prefix) =>
-  `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-
-// ---------- Reading ----------
+// ---------- Reading (from what was loaded) ----------
 
 export const getFees = () => state.fees;
 
-export const getFee = (id) => state.fees.find((fee) => fee.id === id);
+export const getFee = (id) => state.fees.find((fee) => sameId(fee.id, id));
 
-export const getPaymentsForFee = (feeId) => state.payments.filter((payment) => payment.feeId === feeId);
-
-const requireFee = (id) => {
-  const fee = getFee(id);
-  if (!fee) throw new Error('Fee not found. It may have been deleted.');
-  return fee;
-};
+export const getPaymentsForFee = (feeId) => state.payments.filter((payment) => sameId(payment.feeId, feeId));
 
 // ---------- Fees ----------
+// Each change: check the data here first (fast answer, no network), then send it.
+// The server checks everything again, because browser checks can be skipped.
 
-export const addFee = (data) => {
-  const fee = { id: makeId('fee'), ...validateFee(data) }; // validateFee throws if invalid
-  save([fee, ...state.fees], state.payments); // newest first on the list
+export const addFee = async (data) => {
+  const fee = await request('/fees', { method: 'POST', body: JSON.stringify(validateFee(data)) });
+  state.fees = [fee, ...state.fees];
   return fee;
 };
 
-export const updateFee = (id, data) => {
-  const oldFee = requireFee(id);
-  const newFee = { ...oldFee, ...validateFee(data) }; // keep the id, replace the details
-  save(state.fees.map((fee) => (fee.id === id ? newFee : fee)), state.payments);
-  return newFee;
+export const updateFee = async (id, data) => {
+  const fee = await request(`/fees/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(validateFee(data)),
+  });
+  state.fees = state.fees.map((oldFee) => (sameId(oldFee.id, id) ? fee : oldFee));
+  return fee;
 };
 
-// Deleting a fee also deletes its payments (one fee has many payments)
-export const deleteFee = (id) => {
-  requireFee(id);
-  save(
-    state.fees.filter((fee) => fee.id !== id),
-    state.payments.filter((payment) => payment.feeId !== id),
-  );
+// The server also deletes the fee's payments
+export const deleteFee = async (id) => {
+  await request(`/fees/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  state.fees = state.fees.filter((fee) => !sameId(fee.id, id));
+  state.payments = state.payments.filter((payment) => !sameId(payment.feeId, id));
 };
 
 // ---------- Payments ----------
 
-export const addPayment = (feeId, data) => {
-  requireFee(feeId);
-  const clean = validatePayment(data); // throws if invalid
-
-  // An official receipt number can only be used once — this is what settles disputes
-  const orTaken = state.payments.some(
-    ({ orNumber }) => orNumber.toLowerCase() === clean.orNumber.toLowerCase(),
-  );
-  if (orTaken) throw new Error(`OR number ${clean.orNumber} is already recorded.`);
-
-  const payment = { id: makeId('pay'), feeId, ...clean };
-  save(state.fees, [...state.payments, payment]);
+// The server rejects an OR number that was already used (409) — its message is shown
+export const addPayment = async (feeId, data) => {
+  const payment = await request(`/fees/${encodeURIComponent(feeId)}/payments`, {
+    method: 'POST',
+    body: JSON.stringify(validatePayment(data)),
+  });
+  state.payments = [...state.payments, payment];
   return payment;
 };
 
-export const deletePayment = (id) => {
-  if (!state.payments.some((payment) => payment.id === id)) {
-    throw new Error('Payment not found. It may have been deleted.');
-  }
-  save(state.fees, state.payments.filter((payment) => payment.id !== id));
+export const deletePayment = async (id) => {
+  await request(`/payments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  state.payments = state.payments.filter((payment) => !sameId(payment.id, id));
 };
