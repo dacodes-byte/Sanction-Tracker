@@ -9,8 +9,9 @@ import { fees as sampleFees, payments as samplePayments } from './data.js';
 import { STORAGE_KEY } from './config.js';
 import { validateFee, validatePayment } from './logic.js';
 
-// The single source of truth while the page is open
-export const state = {
+// The single source of truth while the page is open.
+// NOT exported: other files read data only through the functions below.
+const state = {
   fees: [],
   payments: [],
 };
@@ -51,6 +52,8 @@ const makeId = (prefix) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // ---------- Reading ----------
+
+export const getFees = () => state.fees;
 
 export const getFee = (id) => state.fees.find((fee) => fee.id === id);
 

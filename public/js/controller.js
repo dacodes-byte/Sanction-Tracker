@@ -28,7 +28,7 @@ const controlFeeList = () => {
     const today = new Date();
 
     // Give each fee its "x of y fully paid" numbers (logic.js may throw on bad data)
-    const fees = model.state.fees.map((fee) => {
+    const fees = model.getFees().map((fee) => {
       const { paidCount, studentCount } = summarizeCollection(fee, model.getPaymentsForFee(fee.id), today);
       return { ...fee, paidCount, studentCount };
     });
