@@ -5,7 +5,8 @@
 // That makes them easy to test and lets the server reuse the same rules later.
 //
 // Every function checks its inputs and THROWS an Error with a clear message when
-// something is wrong. The pages call them inside try/catch and show error.message.
+// something is wrong. The controller (directly, or through model.js) calls them inside
+// try/catch and shows error.message in a view.
 
 export const FEE_CATEGORIES = ['Membership Due', 'Event Fee', 'Uniform', 'Sanction', 'Other'];
 export const STUDENT_ID_PATTERN = /^\d{4}-\d{5}$/; // e.g. 2023-01234

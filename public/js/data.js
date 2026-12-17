@@ -1,8 +1,6 @@
-// data.js — sample data for Activity 1.
-// There is no server or database yet, so the pages read these arrays.
+// data.js — sample data used to fill the app on the first visit.
+// model.js copies these arrays into its state when nothing is saved in localStorage yet.
 // Names and student IDs below are made up (no real student data — RA 10173).
-
-export const ORG_NAME = 'BSIT Student Society';
 
 export const fees = [
   {

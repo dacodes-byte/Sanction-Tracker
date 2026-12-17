@@ -6,9 +6,9 @@
 //
 // HTML convention: each input with id="x" has an error <p id="x-error"> right under it.
 
-// These helpers only handle the friendly per-field messages while typing.
-// The real business rules live in logic.js (validateFee / validatePayment), which the
-// pages call after this, inside try/catch.
+// These helpers only handle the friendly per-field messages (used by views/FormView.js).
+// The real business rules live in logic.js (validateFee / validatePayment), which
+// model.js runs again before saving; the controller catches and shows any error.
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
 
