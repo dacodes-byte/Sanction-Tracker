@@ -1,0 +1,19 @@
+{
+  "name": "sanction-tracker",
+  "version": "1.0.0",
+  "description": "Dues and sanctions tracker for DOrSU student organizations",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
