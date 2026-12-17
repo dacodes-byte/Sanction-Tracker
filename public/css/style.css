@@ -75,10 +75,18 @@ video {
   display: block;
 }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere.
+   orange-ink on light areas (5.3:1 on grey cards; plain orange was only 2.8:1),
+   bright orange on the dark header, hero and footer (5:1 on midnight). */
 :focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 3px solid var(--orange-ink);
   outline-offset: 2px;
+}
+
+.site-header :focus-visible,
+.hero :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--orange);
 }
 
 /* Hide visually but keep for screen readers */
