@@ -17,13 +17,14 @@ class PaymentListView extends View {
   addHandlerDelete(handler) {
     // Event delegation: one listener on the section handles every row's button,
     // including rows added later
-    this._parentElement.addEventListener('click', (event) => {
+    this._parentElement.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-delete-payment]');
       if (!button) return;
       const ok = window.confirm(`Delete this payment (${button.dataset.orNumber})? This cannot be undone.`);
       if (!ok) return;
-      handler(button.dataset.deletePayment);
-      // The clicked button no longer exists after the redraw, so keyboard focus would
+      // Wait until the server answered and the table was redrawn...
+      await handler(button.dataset.deletePayment);
+      // ...then move focus: the clicked button no longer exists, so keyboard focus would
       // fall back to the top of the page. Move it to the table heading instead.
       this._parentElement.querySelector('#payments-heading')?.focus();
     });

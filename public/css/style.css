@@ -693,3 +693,13 @@ fieldset.field legend {
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; border-color: var(--orange); }
 }
+
+/* ==========================================================================
+   Activity 5 additions
+   ========================================================================== */
+
+/* A form button is disabled while the server is saving (see FormView.js) */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

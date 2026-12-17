@@ -18,11 +18,20 @@ export default class FormView extends View {
   addHandlerSubmit(handler) {
     enableLiveValidation(this._form, this._rules);
 
-    this._form.addEventListener('submit', (event) => {
+    this._form.addEventListener('submit', async (event) => {
       event.preventDefault(); // stop the browser from reloading the page
       showFormStatus(this._status, '');
       if (!validateForm(this._form, this._rules)) return;
-      handler(this.getData());
+
+      // The handler waits for the server. Disable the button meanwhile, so a
+      // double-click cannot save the same thing twice.
+      const button = this._form.querySelector('[type="submit"]');
+      button.disabled = true;
+      try {
+        await handler(this.getData());
+      } finally {
+        button.disabled = false; // runs even if the handler failed
+      }
     });
   }
 
