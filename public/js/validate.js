@@ -6,8 +6,10 @@
 //
 // HTML convention: each input with id="x" has an error <p id="x-error"> right under it.
 
-// Common patterns, shared by several forms
-export const STUDENT_ID_PATTERN = /^\d{4}-\d{5}$/;      // e.g. 2023-01234
+// These helpers only handle the friendly per-field messages while typing.
+// The real business rules live in logic.js (validateFee / validatePayment), which the
+// pages call after this, inside try/catch.
+
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
 
 // Show one field's error (or clear it when message is '')
@@ -56,4 +58,12 @@ export const enableLiveValidation = (form, rules) => {
 // Clear all errors, e.g. after a successful submit + form.reset()
 export const clearErrors = (form, rules) => {
   Object.keys(rules).forEach((name) => setFieldError(form.elements[name], ''));
+};
+
+// Show the message under the submit button.
+// type: 'success' | 'error' | '' (empty message + '' type clears it)
+export const showFormStatus = (statusEl, message, type = '') => {
+  statusEl.textContent = message;
+  statusEl.classList.remove('form-status--success', 'form-status--error');
+  if (type) statusEl.classList.add(`form-status--${type}`);
 };

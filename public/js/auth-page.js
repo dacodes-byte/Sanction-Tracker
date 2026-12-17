@@ -1,6 +1,6 @@
 // auth-page.js — prevalidation for the log-in and register forms.
 // Both pages load this file; <body data-page="login|register"> tells us which rules to use.
-import { validateForm, enableLiveValidation, EMAIL_PATTERN } from './validate.js';
+import { validateForm, enableLiveValidation, showFormStatus, EMAIL_PATTERN } from './validate.js';
 
 const form = document.querySelector('#auth-form');
 const status = document.querySelector('#form-status');
@@ -32,12 +32,10 @@ enableLiveValidation(form, rules);
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  status.textContent = '';
-  status.classList.remove('form-status--success');
+  showFormStatus(status, '');
 
   if (!validateForm(form, rules)) return;
 
   // Activity 1: no accounts yet (login with bcrypt + JWT is Activity 6).
-  status.textContent = 'Looks good! Accounts will work once the server is added in a later version.';
-  status.classList.add('form-status--success');
+  showFormStatus(status, 'Looks good! Accounts will work once the server is added in a later version.', 'success');
 });
