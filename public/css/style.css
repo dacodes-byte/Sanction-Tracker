@@ -1,0 +1,559 @@
+/* ==========================================================================
+   Sanction Tracker — main stylesheet
+   Mobile-first: base styles are for phones; @media (min-width) adds
+   layout for bigger screens.
+   ========================================================================== */
+
+/* ---------- 1. Design tokens (palette from CLAUDE.md) ---------- */
+:root {
+  --orange: #F44A22;      /* primary: buttons, active states, key numbers */
+  --orange-ink: #C2361A;  /* orange for small text on light backgrounds */
+  --midnight: #161616;    /* header, headings, body text */
+  --silver: #FEF8E8;      /* page background */
+  --grey: #E4E2E3;        /* cards, stripes, input backgrounds */
+  --stone: #A8AAAC;       /* decorative borders and dividers only */
+  --muted: #55585B;       /* secondary text, input borders */
+  --white: #FFFFFF;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgb(22 22 22 / 0.08), 0 4px 12px rgb(22 22 22 / 0.06);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+}
+
+/* ---------- 2. Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: 1rem; /* 16px base */
+  line-height: 1.55;
+  color: var(--midnight);
+  background: var(--silver);
+}
+
+main {
+  flex: 1; /* pushes the footer to the bottom on short pages */
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 var(--space-3);
+}
+
+h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1.125rem; }
+
+p { margin: 0 0 var(--space-3); }
+
+a { color: var(--midnight); text-underline-offset: 3px; }
+a:hover { color: var(--orange-ink); }
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Hide visually but keep for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted { color: var(--muted); }
+
+/* ---------- 3. Layout helpers ---------- */
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+
+.section {
+  padding-block: var(--space-5);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.section-head h2 { margin: 0; }
+
+/* ---------- 4. Skip link, header and navigation ---------- */
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -100px;
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  background: var(--orange);
+  color: var(--midnight);
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus { top: var(--space-2); }
+
+.site-header {
+  background: var(--midnight);
+  color: var(--silver);
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--silver);
+  font-weight: 800;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.brand:hover { color: var(--silver); }
+
+.nav-list {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  color: var(--silver);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.nav-list a:hover { background: rgb(254 248 232 / 0.1); color: var(--silver); }
+
+/* The current page gets an orange underline (shape + color, not color alone) */
+.nav-list a[aria-current="page"] {
+  box-shadow: inset 0 -3px 0 var(--orange);
+  font-weight: 700;
+}
+
+/* ---------- 5. Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px; /* comfortable touch target on phones */
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Midnight text on orange: white on this orange is too low-contrast */
+.btn-primary {
+  background: var(--orange);
+  color: var(--midnight);
+}
+
+.btn-primary:hover { background: #FF6A47; color: var(--midnight); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--midnight);
+  border-color: var(--midnight);
+}
+
+.btn-secondary:hover { background: var(--grey); color: var(--midnight); }
+
+.btn-block { width: 100%; }
+
+/* ---------- 6. Hero (home page) ---------- */
+.hero {
+  background: var(--midnight);
+  color: var(--silver);
+  padding-block: var(--space-5);
+}
+
+.hero-inner {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.eyebrow {
+  color: var(--orange);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+}
+
+.lead {
+  font-size: 1.125rem;
+  max-width: 34em;
+}
+
+.hero-media { margin: 0; }
+
+.hero-media img { border-radius: var(--radius); }
+
+/* ---------- 7. Cards and tags ---------- */
+.card {
+  background: var(--grey);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: var(--shadow);
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+}
+
+/* Sanction tag stands out a little more */
+.tag--sanction {
+  color: var(--orange-ink);
+  border-color: var(--orange-ink);
+}
+
+/* ---------- 8. Fee list (cards) ---------- */
+.fee-grid {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fee-card {
+  position: relative; /* lets the title link cover the whole card */
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s ease;
+}
+
+.fee-card:hover { transform: translateY(-2px); }
+
+.fee-card__title a {
+  text-decoration: none;
+}
+
+/* "Stretched link": the link's invisible ::after covers the card,
+   so tapping anywhere on the card opens it. */
+.fee-card__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.amount {
+  font-size: 1.75rem;
+  font-weight: 800;
+  margin-bottom: var(--space-3);
+}
+
+.meta {
+  display: flex;
+  gap: var(--space-4);
+  margin: auto 0 0; /* stick to the bottom of the card */
+  font-size: 0.9375rem;
+}
+
+.meta dt { color: var(--muted); font-size: 0.8125rem; }
+.meta dd { margin: 0; font-weight: 600; }
+
+/* ---------- 9. Fee detail ---------- */
+.breadcrumb { margin-bottom: var(--space-3); }
+
+.fee-detail__head {
+  margin-bottom: var(--space-4);
+}
+
+.fee-detail__head h1 { margin-bottom: var(--space-2); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.stat {
+  background: var(--grey);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.stat dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.stat dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+/* Large orange number: orange is OK here because the text is big and bold */
+.stat--accent dd { color: var(--orange); font-size: 1.75rem; }
+
+.detail-layout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* ---------- 10. Payments table → cards on mobile ---------- */
+.payments-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Mobile: every row becomes a small card; the column name comes
+   from each cell's data-label attribute. */
+.payments-table thead { display: none; }
+
+.payments-table tr {
+  display: block;
+  background: var(--grey);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.payments-table td {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.payments-table td::before {
+  content: attr(data-label);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* ---------- 11. Status badges (always icon/word, never color alone) ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.125rem var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--midnight);
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+
+.badge--paid { background: var(--grey); border-color: var(--midnight); }
+.badge--partial { background: var(--silver); border-color: var(--orange); }
+.badge--unpaid { background: var(--grey); border-color: var(--stone); }
+.badge--overdue { background: var(--orange); }
+
+/* ---------- 12. Forms ---------- */
+.form-page {
+  max-width: 560px;
+}
+
+.form-card h2 { margin-bottom: var(--space-2); }
+
+.field {
+  margin-bottom: var(--space-4);
+}
+
+.field label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+}
+
+.hint {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--midnight);
+  /* White, not grey: forms sit inside grey cards, so grey inputs would vanish */
+  background: var(--white);
+  /* muted (not stone) so the input edge has enough contrast */
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.field textarea { min-height: 96px; resize: vertical; }
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--orange);
+}
+
+/* Invalid fields: thicker border + the error text below (not color alone) */
+.field [aria-invalid="true"] {
+  border: 2px solid var(--orange-ink);
+}
+
+.field-error {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--orange-ink);
+}
+
+.field-error:empty { display: none; }
+
+.field-row {
+  display: grid;
+  gap: 0 var(--space-3);
+}
+
+.form-status {
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+
+.form-status:empty { display: none; }
+
+.form-status--success {
+  padding: var(--space-3);
+  background: var(--silver);
+  border-left: 4px solid var(--midnight);
+  border-radius: var(--radius-sm);
+}
+
+.form-footer {
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+/* ---------- 13. Messages and empty states ---------- */
+.message {
+  padding: var(--space-4);
+  background: var(--grey);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+/* ---------- 14. Video guide ---------- */
+.video-wrap video {
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--midnight);
+}
+
+/* ---------- 15. Footer ---------- */
+.site-footer {
+  background: var(--midnight);
+  color: var(--silver);
+  padding-block: var(--space-4);
+  font-size: 0.875rem;
+}
+
+.site-footer p { margin: 0; }
+
+/* ==========================================================================
+   Bigger screens
+   ========================================================================== */
+
+/* Tablets and up */
+@media (min-width: 640px) {
+  .fee-grid { grid-template-columns: repeat(2, 1fr); }
+  .field-row { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Laptops and up */
+@media (min-width: 960px) {
+  .hero { padding-block: var(--space-6); }
+  .hero-inner { grid-template-columns: 1.1fr 1fr; gap: var(--space-5); }
+  .fee-grid { grid-template-columns: repeat(3, 1fr); }
+  .detail-layout { grid-template-columns: 1.6fr 1fr; align-items: start; }
+
+  /* Desktop: the payments go back to a normal table */
+  .payments-table thead { display: table-header-group; }
+  .payments-table tr { display: table-row; background: none; padding: 0; }
+  .payments-table tbody tr:nth-child(odd) { background: var(--grey); }
+  .payments-table th,
+  .payments-table td {
+    display: table-cell;
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+  }
+  .payments-table th {
+    font-size: 0.875rem;
+    color: var(--muted);
+    border-bottom: 2px solid var(--midnight);
+  }
+  .payments-table td::before { content: none; }
+  .payments-table .num { text-align: right; }
+}
+
+/* Respect users who turn off animations */
+@media (prefers-reduced-motion: reduce) {
+  .fee-card { transition: none; }
+  .fee-card:hover { transform: none; }
+}
