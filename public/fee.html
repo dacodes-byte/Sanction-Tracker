@@ -7,7 +7,7 @@
   <title>Fee details · Sanction Tracker</title>
   <link rel="icon" href="media/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/detail-page.js"></script>
+  <script type="module" src="js/controller.js"></script>
 </head>
 <body data-page="detail">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -33,99 +33,65 @@
       <a href="index.html">← All fees</a>
     </nav>
 
-    <!-- js/detail-page.js fills the empty elements below, using the ?id= in the URL -->
-    <div id="fee-view">
-      <article aria-labelledby="fee-title">
-        <header class="fee-detail__head">
-          <span class="tag" id="fee-category"></span>
-          <h1 id="fee-title">Loading…</h1>
-          <p class="muted" id="fee-description"></p>
-          <a class="btn btn-secondary" id="edit-link" href="fee-form.html">Edit fee</a>
-        </header>
+    <!-- controller.js fills these containers through the views (FeeDetailView, SummaryView,
+         PaymentListView). The payment form below is static HTML and is never re-rendered. -->
+    <header class="fee-detail__head" id="fee-header">
+      <div class="spinner" role="status"><span class="visually-hidden">Loading…</span></div>
+    </header>
 
-        <dl class="stats">
-          <div class="stat"><dt>Amount per member</dt><dd id="fee-amount"></dd></div>
-          <div class="stat"><dt>Due date</dt><dd id="fee-due"></dd></div>
-          <div class="stat stat--accent"><dt>Collected so far</dt><dd id="fee-collected"></dd></div>
-          <div class="stat"><dt>Late penalty</dt><dd id="fee-penalty"></dd></div>
-        </dl>
+    <div id="fee-summary"></div>
 
-        <!-- Collection progress, from summarizeCollection() in logic.js -->
-        <div class="progress-block">
-          <label for="fee-progress" id="progress-label">Collection progress</label>
-          <progress id="fee-progress" max="100" value="0"></progress>
-        </div>
-      </article>
+    <div class="detail-layout">
+      <section id="payment-list-section" aria-labelledby="payments-heading"></section>
 
-      <div class="detail-layout">
-        <section aria-labelledby="payments-heading">
-          <h2 id="payments-heading">Payments recorded</h2>
-          <table class="payments-table" id="payments-table">
-            <caption class="visually-hidden">Students who have paid this fee</caption>
-            <thead>
-              <tr>
-                <th scope="col">Student</th>
-                <th scope="col">Date paid</th>
-                <th scope="col">OR no.</th>
-                <th scope="col" class="num">Amount paid</th>
-                <th scope="col" class="num">Balance</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody id="payments-body"></tbody>
-          </table>
-          <p class="message" id="payments-empty" hidden>Wala pang nagbayad. No payments recorded yet.</p>
-        </section>
+      <section class="card form-card" id="payment-form-section" aria-labelledby="record-heading">
+        <h2 id="record-heading">Record a payment</h2>
+        <p class="muted">Copy the details from the official receipt.</p>
 
-        <section class="card form-card" aria-labelledby="record-heading">
-          <h2 id="record-heading">Record a payment</h2>
-          <p class="muted">Copy the details from the official receipt.</p>
+        <!-- novalidate: we show our own inline messages instead of the browser's pop-ups.
+             The HTML attributes (required, min, inputmode...) still help mobile keyboards and screen readers. -->
+        <form id="payment-form" novalidate>
+          <div class="field">
+            <label for="studentName">Student name</label>
+            <input id="studentName" name="studentName" type="text" autocomplete="off" required
+                   aria-describedby="studentName-error">
+            <p class="field-error" id="studentName-error" aria-live="polite"></p>
+          </div>
 
-          <!-- novalidate: we show our own inline messages instead of the browser's pop-ups.
-               The HTML attributes (required, min, inputmode...) still help mobile keyboards and screen readers. -->
-          <form id="payment-form" novalidate>
+          <div class="field">
+            <label for="studentId">Student ID</label>
+            <span class="hint" id="studentId-hint">Format: YYYY-NNNNN, e.g. 2023-01234</span>
+            <input id="studentId" name="studentId" type="text" inputmode="numeric" required
+                   placeholder="2023-01234" aria-describedby="studentId-hint studentId-error">
+            <p class="field-error" id="studentId-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field-row">
             <div class="field">
-              <label for="studentName">Student name</label>
-              <input id="studentName" name="studentName" type="text" autocomplete="off" required
-                     aria-describedby="studentName-error">
-              <p class="field-error" id="studentName-error" aria-live="polite"></p>
+              <label for="amountPaid">Amount paid (₱)</label>
+              <input id="amountPaid" name="amountPaid" type="number" min="0.01" step="0.01"
+                     inputmode="decimal" required aria-describedby="amountPaid-error">
+              <p class="field-error" id="amountPaid-error" aria-live="polite"></p>
             </div>
-
             <div class="field">
-              <label for="studentId">Student ID</label>
-              <span class="hint" id="studentId-hint">Format: YYYY-NNNNN, e.g. 2023-01234</span>
-              <input id="studentId" name="studentId" type="text" inputmode="numeric" required
-                     placeholder="2023-01234" aria-describedby="studentId-hint studentId-error">
-              <p class="field-error" id="studentId-error" aria-live="polite"></p>
+              <label for="paidDate">Date paid</label>
+              <input id="paidDate" name="paidDate" type="date" required aria-describedby="paidDate-error">
+              <p class="field-error" id="paidDate-error" aria-live="polite"></p>
             </div>
+          </div>
 
-            <div class="field-row">
-              <div class="field">
-                <label for="amountPaid">Amount paid (₱)</label>
-                <input id="amountPaid" name="amountPaid" type="number" min="0.01" step="0.01"
-                       inputmode="decimal" required aria-describedby="amountPaid-error">
-                <p class="field-error" id="amountPaid-error" aria-live="polite"></p>
-              </div>
-              <div class="field">
-                <label for="paidDate">Date paid</label>
-                <input id="paidDate" name="paidDate" type="date" required aria-describedby="paidDate-error">
-                <p class="field-error" id="paidDate-error" aria-live="polite"></p>
-              </div>
-            </div>
+          <div class="field">
+            <label for="orNumber">OR number</label>
+            <span class="hint" id="orNumber-hint">The number printed on the official receipt</span>
+            <input id="orNumber" name="orNumber" type="text" required
+                   aria-describedby="orNumber-hint orNumber-error">
+            <p class="field-error" id="orNumber-error" aria-live="polite"></p>
+          </div>
 
-            <div class="field">
-              <label for="orNumber">OR number</label>
-              <span class="hint" id="orNumber-hint">The number printed on the official receipt</span>
-              <input id="orNumber" name="orNumber" type="text" required
-                     aria-describedby="orNumber-hint orNumber-error">
-              <p class="field-error" id="orNumber-error" aria-live="polite"></p>
-            </div>
-
-            <button class="btn btn-primary btn-block" type="submit">Record payment</button>
-            <p class="form-status" id="payment-status" role="status"></p>
-          </form>
-        </section>
-      </div>
+          <button class="btn btn-primary btn-block" type="submit">Record payment</button>
+          <p class="form-status" id="payment-status" role="status"></p>
+        </form>
+      </section>
     </div>
   </main>
 

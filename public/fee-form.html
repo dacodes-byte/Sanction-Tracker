@@ -7,7 +7,7 @@
   <title>New fee · Sanction Tracker</title>
   <link rel="icon" href="media/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/fee-form-page.js"></script>
+  <script type="module" src="js/controller.js"></script>
 </head>
 <body data-page="form">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -33,7 +33,7 @@
       <a href="index.html">← All fees</a>
     </nav>
 
-    <section class="card form-card" aria-labelledby="form-heading">
+    <section class="card form-card" id="fee-form-card" aria-labelledby="form-heading">
       <!-- The heading and button text change to "Edit fee" when the URL has ?id= -->
       <h1 id="form-heading">Post a new fee</h1>
       <p class="muted">Members will see this on the fee list. Fields marked “optional” can be left blank.</p>

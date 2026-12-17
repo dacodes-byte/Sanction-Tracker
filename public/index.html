@@ -8,7 +8,7 @@
   <link rel="icon" href="media/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <!-- type="module" lets us use import/export; modules are deferred automatically -->
-  <script type="module" src="js/list-page.js"></script>
+  <script type="module" src="js/controller.js"></script>
 </head>
 <body data-page="list">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -54,7 +54,7 @@
         <h2 id="fees-heading">Current dues and sanctions</h2>
         <p class="muted" id="fee-count"></p>
       </div>
-      <!-- Filled in by js/list-page.js from the sample data -->
+      <!-- Filled in by FeeListView (controller.js) from the saved data -->
       <ul class="fee-grid" id="fee-list"></ul>
       <noscript><p class="message">Please turn on JavaScript to see the list of fees.</p></noscript>
     </section>
