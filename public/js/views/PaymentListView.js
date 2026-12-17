@@ -1,0 +1,76 @@
+// PaymentListView.js — the "Payments recorded" table on the fee page.
+// Data from the controller: an array of payments, each with a `student` summary
+// ({ balance, penalty, status }) worked out by logic.js.
+import View from './View.js';
+import { formatPeso, formatDate, escapeHTML } from '../format.js';
+
+// The word is always shown; color is extra. "Paid" also gets a check icon.
+const statusBadge = (status) => {
+  const icon = status === 'Paid' ? '<span aria-hidden="true">✓</span> ' : '';
+  return `<span class="badge badge--${status.toLowerCase()}">${icon}${status}</span>`;
+};
+
+class PaymentListView extends View {
+  _parentElement = document.querySelector('#payment-list-section');
+
+  // Publisher–subscriber: report which payment the user confirmed to delete
+  addHandlerDelete(handler) {
+    // Event delegation: one listener on the section handles every row's button,
+    // including rows added later
+    this._parentElement.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-delete-payment]');
+      if (!button) return;
+      const ok = window.confirm(`Delete this payment (${button.dataset.orNumber})? This cannot be undone.`);
+      if (ok) handler(button.dataset.deletePayment);
+    });
+  }
+
+  _generateMarkup() {
+    const heading = `<h2 id="payments-heading">Payments recorded</h2>`;
+
+    if (this._data.length === 0) {
+      return `${heading}<p class="message">Wala pang nagbayad. No payments recorded yet.</p>`;
+    }
+
+    return `
+      ${heading}
+      <table class="payments-table">
+        <caption class="visually-hidden">Students who have paid this fee</caption>
+        <thead>
+          <tr>
+            <th scope="col">Student</th>
+            <th scope="col">Receipt</th>
+            <th scope="col" class="num">Amount paid</th>
+            <th scope="col" class="num">Balance</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>${this._data.map((payment) => this._generateRow(payment)).join('')}</tbody>
+      </table>`;
+  }
+
+  // data-label is shown as the column name when the table turns into cards on phones
+  _generateRow({ id, studentName, studentId, amountPaid, paidDate, orNumber, student }) {
+    const penaltyNote = student.penalty > 0
+      ? `<span class="cell-note">incl. ${formatPeso(student.penalty)} late penalty</span>`
+      : '';
+    const name = escapeHTML(studentName);
+    const or = escapeHTML(orNumber);
+
+    return `
+      <tr>
+        <td data-label="Student"><div>${name}<span class="cell-note">${escapeHTML(studentId)}</span></div></td>
+        <td data-label="Receipt"><div>${or}<time class="cell-note" datetime="${escapeHTML(paidDate)}">${formatDate(paidDate)}</time></div></td>
+        <td data-label="Amount paid" class="num">${formatPeso(amountPaid)}</td>
+        <td data-label="Balance" class="num"><div>${formatPeso(student.balance)}${penaltyNote}</div></td>
+        <td data-label="Status">${statusBadge(student.status)}</td>
+        <td data-label="">
+          <button class="btn-link" type="button" data-delete-payment="${escapeHTML(id)}"
+                  data-or-number="${or}" aria-label="Delete payment ${or} from ${name}">Delete</button>
+        </td>
+      </tr>`;
+  }
+}
+
+export default new PaymentListView();
