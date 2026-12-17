@@ -1,6 +1,8 @@
 // fee-form-page.js — create a new fee, or edit one when the URL is fee-form.html?id=fee-2
 import { fees } from './data.js';
-import { validateForm, enableLiveValidation } from './validate.js';
+import { formatPeso, formatDate } from './format.js';
+import { validateForm, enableLiveValidation, showFormStatus } from './validate.js';
+import { validateFee } from './logic.js';
 
 const form = document.querySelector('#fee-form');
 const status = document.querySelector('#form-status');
@@ -25,7 +27,7 @@ if (feeToEdit) {
   form.elements.penaltyCap.value = penaltyCap;
 }
 
-// ---------- 2. Prevalidation rules ----------
+// ---------- 2. Step 1: friendly per-field messages (validate.js) ----------
 // Each rule gets the trimmed value and returns an error message, or '' if OK.
 const feeRules = {
   title: (value) => (value.length >= 3 ? '' : 'Enter a title with at least 3 characters.'),
@@ -40,17 +42,26 @@ const feeRules = {
 
 enableLiveValidation(form, feeRules);
 
-// ---------- 3. Submit ----------
+// ---------- 3. Submit: Step 2, the real rules (logic.js) inside try/catch ----------
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  status.textContent = '';
-  status.classList.remove('form-status--success');
+  showFormStatus(status, '');
 
   if (!validateForm(form, feeRules)) return;
 
-  // Activity 1: no saving yet (localStorage/model comes in Activity 3).
-  const title = form.elements.title.value.trim();
-  const action = feeToEdit ? 'updated' : 'posted';
-  status.textContent = `“${title}” is ready to be ${action}. (Saving is added in a later version.)`;
-  status.classList.add('form-status--success');
+  try {
+    // validateFee throws an Error if anything is wrong, or returns clean data (real numbers)
+    const fee = validateFee(Object.fromEntries(new FormData(form)));
+    const action = feeToEdit ? 'updated' : 'posted';
+
+    // Activity 2: still no saving (localStorage/model comes in Activity 3).
+    showFormStatus(
+      status,
+      `“${fee.title}” (${formatPeso(fee.amount)}, due ${formatDate(fee.dueDate)}) ` +
+        `is ready to be ${action}. (Saving is added in a later version.)`,
+      'success',
+    );
+  } catch (error) {
+    showFormStatus(status, error.message, 'error');
+  }
 });
