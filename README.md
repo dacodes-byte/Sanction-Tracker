@@ -20,3 +20,14 @@ ES modules do not load from `file://`, so double-clicking the HTML file will not
 ## AI use
 
 See [AI_LOG.md](AI_LOG.md).
+
+## Media files to replace
+
+The repo ships with placeholders. Drop in the real files:
+
+| File | What to put there |
+|---|---|
+| `public/media/hero.webp` | Hero photo (about 1280×840, under 200 KB). Then change `src="media/hero.svg"` to `src="media/hero.webp"` in `index.html` **and update the `alt` text** to describe the real photo. |
+| `public/media/guide.mp4` | 1-minute screen recording of the app (H.264 MP4, 720p). |
+| `public/media/guide.vtt` | Already written; edit the timings and lines to match what you say in the video. |
+| `public/media/guide-poster.svg` | Optional: replace with a still frame from the video. |
