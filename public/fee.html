@@ -49,6 +49,12 @@
           <div class="stat stat--accent"><dt>Collected so far</dt><dd id="fee-collected"></dd></div>
           <div class="stat"><dt>Late penalty</dt><dd id="fee-penalty"></dd></div>
         </dl>
+
+        <!-- Collection progress, from summarizeCollection() in logic.js -->
+        <div class="progress-block">
+          <label for="fee-progress" id="progress-label">Collection progress</label>
+          <progress id="fee-progress" max="100" value="0"></progress>
+        </div>
       </article>
 
       <div class="detail-layout">
@@ -59,10 +65,10 @@
             <thead>
               <tr>
                 <th scope="col">Student</th>
-                <th scope="col">Student ID</th>
-                <th scope="col" class="num">Amount paid</th>
                 <th scope="col">Date paid</th>
                 <th scope="col">OR no.</th>
+                <th scope="col" class="num">Amount paid</th>
+                <th scope="col" class="num">Balance</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
