@@ -53,7 +53,7 @@
         <form id="payment-form" novalidate>
           <div class="field">
             <label for="studentName">Student name</label>
-            <input id="studentName" name="studentName" type="text" autocomplete="off" required
+            <input id="studentName" name="studentName" type="text" autocomplete="off" maxlength="100" required
                    aria-describedby="studentName-error">
             <p class="field-error" id="studentName-error" aria-live="polite"></p>
           </div>
@@ -83,7 +83,7 @@
           <div class="field">
             <label for="orNumber">OR number</label>
             <span class="hint" id="orNumber-hint">The number printed on the official receipt</span>
-            <input id="orNumber" name="orNumber" type="text" required
+            <input id="orNumber" name="orNumber" type="text" maxlength="30" required
                    aria-describedby="orNumber-hint orNumber-error">
             <p class="field-error" id="orNumber-error" aria-live="polite"></p>
           </div>
