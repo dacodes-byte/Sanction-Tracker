@@ -3,8 +3,8 @@
 // Rules for this file (MVC):
 //   - It never touches the DOM (no document, no querySelector).
 //   - Views never import it. Only controller.js does.
-//   - Every change goes through a function here, which validates it (logic.js)
-//     and then saves everything to localStorage.
+//   - Every change goes through a function here, which validates it (logic.js),
+//     saves it to localStorage, and only then updates the state.
 import { fees as sampleFees, payments as samplePayments } from './data.js';
 import { STORAGE_KEY } from './config.js';
 import { validateFee, validatePayment } from './logic.js';
@@ -17,12 +17,16 @@ export const state = {
 
 // ---------- Saving and loading ----------
 
-const persist = () => {
+// Save FIRST, change state SECOND. If saving fails (storage full or turned off),
+// it throws before the state is touched, so the screen never shows unsaved data.
+const save = (fees, payments) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ fees, payments }));
   } catch {
     throw new Error('Could not save. Your browser storage may be full or turned off.');
   }
+  state.fees = fees;
+  state.payments = payments;
 };
 
 // Read saved data. First visit (or unreadable data) → start from a copy of the sample data.
@@ -62,25 +66,24 @@ const requireFee = (id) => {
 
 export const addFee = (data) => {
   const fee = { id: makeId('fee'), ...validateFee(data) }; // validateFee throws if invalid
-  state.fees.unshift(fee); // newest first on the list
-  persist();
+  save([fee, ...state.fees], state.payments); // newest first on the list
   return fee;
 };
 
 export const updateFee = (id, data) => {
   const oldFee = requireFee(id);
   const newFee = { ...oldFee, ...validateFee(data) }; // keep the id, replace the details
-  state.fees = state.fees.map((fee) => (fee.id === id ? newFee : fee));
-  persist();
+  save(state.fees.map((fee) => (fee.id === id ? newFee : fee)), state.payments);
   return newFee;
 };
 
 // Deleting a fee also deletes its payments (one fee has many payments)
 export const deleteFee = (id) => {
   requireFee(id);
-  state.fees = state.fees.filter((fee) => fee.id !== id);
-  state.payments = state.payments.filter((payment) => payment.feeId !== id);
-  persist();
+  save(
+    state.fees.filter((fee) => fee.id !== id),
+    state.payments.filter((payment) => payment.feeId !== id),
+  );
 };
 
 // ---------- Payments ----------
@@ -96,8 +99,7 @@ export const addPayment = (feeId, data) => {
   if (orTaken) throw new Error(`OR number ${clean.orNumber} is already recorded.`);
 
   const payment = { id: makeId('pay'), feeId, ...clean };
-  state.payments.push(payment);
-  persist();
+  save(state.fees, [...state.payments, payment]);
   return payment;
 };
 
@@ -105,6 +107,5 @@ export const deletePayment = (id) => {
   if (!state.payments.some((payment) => payment.id === id)) {
     throw new Error('Payment not found. It may have been deleted.');
   }
-  state.payments = state.payments.filter((payment) => payment.id !== id);
-  persist();
+  save(state.fees, state.payments.filter((payment) => payment.id !== id));
 };
