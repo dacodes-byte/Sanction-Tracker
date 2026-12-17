@@ -21,12 +21,17 @@ class PaymentListView extends View {
       const button = event.target.closest('[data-delete-payment]');
       if (!button) return;
       const ok = window.confirm(`Delete this payment (${button.dataset.orNumber})? This cannot be undone.`);
-      if (ok) handler(button.dataset.deletePayment);
+      if (!ok) return;
+      handler(button.dataset.deletePayment);
+      // The clicked button no longer exists after the redraw, so keyboard focus would
+      // fall back to the top of the page. Move it to the table heading instead.
+      this._parentElement.querySelector('#payments-heading')?.focus();
     });
   }
 
   _generateMarkup() {
-    const heading = `<h2 id="payments-heading">Payments recorded</h2>`;
+    // tabindex="-1": not in the Tab order, but focus() can move to it (see addHandlerDelete)
+    const heading = `<h2 id="payments-heading" tabindex="-1">Payments recorded</h2>`;
 
     if (this._data.length === 0) {
       return `${heading}<p class="message">Wala pang nagbayad. No payments recorded yet.</p>`;
