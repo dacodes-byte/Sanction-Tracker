@@ -557,3 +557,15 @@ video {
   .fee-card { transition: none; }
   .fee-card:hover { transform: none; }
 }
+
+/* Group of related fields (e.g. late penalty): no browser default box */
+fieldset.field {
+  border: 0;
+  padding: 0;
+  min-width: 0; /* lets the fieldset shrink on small screens */
+}
+
+fieldset.field legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
