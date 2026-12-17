@@ -12,6 +12,21 @@ class FeeDetailView extends View {
     document.title = `${fee.title} · Sanction Tracker`;
   }
 
+  // Overrides View: when there is no fee there is no title either, so the error
+  // gets its own <h1> (every page needs one main heading) and a way back.
+  renderError(message = this._errorMessage) {
+    document.title = 'Fee unavailable · Sanction Tracker';
+    this._clear();
+    this._parentElement.insertAdjacentHTML(
+      'afterbegin',
+      `<div class="message message--error" role="alert">
+        <h1>This fee can’t be shown</h1>
+        <p>${escapeHTML(message)}</p>
+        <a class="btn btn-primary" href="index.html">Back to all fees</a>
+      </div>`,
+    );
+  }
+
   // Publisher–subscriber: the view only reports "delete was confirmed".
   // What deleting means (model, redirect) is the controller's job.
   addHandlerDelete(handler) {
