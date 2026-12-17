@@ -2,6 +2,7 @@
 // Data from the controller: one fee object.
 import View from './View.js';
 import { escapeHTML } from '../format.js';
+import { categoryTagHTML } from './helpers.js';
 
 class FeeDetailView extends View {
   _parentElement = document.querySelector('#fee-header');
@@ -40,10 +41,9 @@ class FeeDetailView extends View {
 
   _generateMarkup() {
     const { id, title, description, category } = this._data;
-    const tagClass = category === 'Sanction' ? 'tag tag--sanction' : 'tag';
 
     return `
-      <span class="${tagClass}">${escapeHTML(category)}</span>
+      ${categoryTagHTML(category)}
       <h1>${escapeHTML(title)}</h1>
       ${description ? `<p class="muted">${escapeHTML(description)}</p>` : ''}
       <div class="actions">

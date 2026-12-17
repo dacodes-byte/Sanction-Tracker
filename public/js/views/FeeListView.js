@@ -2,6 +2,7 @@
 // Data from the controller: an array of fees, each with paidCount and studentCount added.
 import View from './View.js';
 import { formatPeso, formatDate, escapeHTML } from '../format.js';
+import { categoryTagHTML } from './helpers.js';
 
 class FeeListView extends View {
   _parentElement = document.querySelector('#fee-list');
@@ -24,14 +25,14 @@ class FeeListView extends View {
     return this._data.map((fee) => this._generateCard(fee)).join('');
   }
 
-  // escapeHTML on everything a user typed (title, category); numbers and dates are formatted by us
+  // escapeHTML on everything a user typed (title; category inside categoryTagHTML).
+  // Numbers and dates are formatted by us.
   _generateCard({ id, title, category, amount, dueDate, paidCount, studentCount }) {
-    const tagClass = category === 'Sanction' ? 'tag tag--sanction' : 'tag';
     const paidText = studentCount === 0 ? 'None yet' : `${paidCount} of ${studentCount}`;
 
     return `
       <li class="card fee-card">
-        <span class="${tagClass}">${escapeHTML(category)}</span>
+        ${categoryTagHTML(category)}
         <h3 class="fee-card__title"><a href="fee.html?id=${encodeURIComponent(id)}">${escapeHTML(title)}</a></h3>
         <p class="amount">${formatPeso(amount)}</p>
         <dl class="meta">
