@@ -8,3 +8,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# SQLite database files (recreate with: npm run seed)
+data/
+*.db
+*.db-wal
+*.db-shm
