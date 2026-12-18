@@ -95,6 +95,17 @@ db.exec(`
     ON payment_submissions(reference_number COLLATE NOCASE) WHERE status <> 'Rejected';
 `);
 
+// Student IDs changed from YYYY-NNNNN to YYYY-NNNN (e.g. 2024-01234 → 2024-1234). Old rows whose
+// 5 digits start with 0 are changed by dropping that 0; nothing is lost. GLOB is SQLite's simple
+// pattern match ([0-9] = one digit). This only changes rows still in the old format.
+const OLD_ID = "'[0-9][0-9][0-9][0-9]-0[0-9][0-9][0-9][0-9]'";
+['payments', 'payment_submissions'].forEach((table) => {
+  db.exec(
+    `UPDATE ${table} SET student_id = substr(student_id, 1, 5) || substr(student_id, 7)
+     WHERE student_id GLOB ${OLD_ID}`, // our own fixed table names and pattern, no user input
+  );
+});
+
 // A database file made BEFORE online payments has a fees table without the account columns,
 // and CREATE TABLE IF NOT EXISTS does not change a table that exists. Add what is missing.
 const feeColumns = db.pragma('table_info(fees)').map((column) => column.name);

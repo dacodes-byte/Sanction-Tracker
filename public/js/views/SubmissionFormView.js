@@ -11,7 +11,7 @@ class SubmissionFormView extends FormView {
   _rules = {
     method: (value) => (value ? '' : 'Choose how you paid.'),
     studentName: (value) => (value.length < 2 ? 'Enter your full name.' : ''),
-    studentId: (value) => (STUDENT_ID_PATTERN.test(value) ? '' : 'Use the format YYYY-NNNNN, e.g. 2023-01234.'),
+    studentId: (value) => (STUDENT_ID_PATTERN.test(value) ? '' : 'Use the format YYYY-NNNN, e.g. 2024-0123.'),
     amount: (value) => (Number(value) > 0 ? '' : 'Enter an amount greater than ₱0.'),
     referenceNumber: (value) => (value ? '' : 'Enter the reference number from your app.'),
   };

@@ -11,7 +11,7 @@ class PaymentFormView extends FormView {
   _rules = {
     studentName: (value) => (value.length < 2 ? 'Enter the student’s full name.' : ''),
     studentId: (value) =>
-      STUDENT_ID_PATTERN.test(value) ? '' : 'Use the format YYYY-NNNNN, e.g. 2023-01234.',
+      STUDENT_ID_PATTERN.test(value) ? '' : 'Use the format YYYY-NNNN, e.g. 2024-0123.',
     // Number('') and Number('abc') are not > 0, so one check covers empty, text and zero/negative
     amountPaid: (value) => (Number(value) > 0 ? '' : 'Enter an amount greater than ₱0.'),
     paidDate: (value) => (value ? '' : 'Pick the date on the receipt.'),

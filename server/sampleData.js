@@ -85,23 +85,23 @@ export const fees = [
 
 // Each payment points to its fee through feeId (one fee has many payments).
 export const payments = [
-  { id: 1, feeId: 1, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', amountPaid: 150, paidDate: '2026-08-28', orNumber: 'OR-0001' },
-  { id: 2, feeId: 1, studentName: 'John Carlo Dela Peña', studentId: '2023-00871', amountPaid: 150, paidDate: '2026-09-02', orNumber: 'OR-0002' },
-  { id: 3, feeId: 1, studentName: 'Kristine Joy Bautista', studentId: '2025-02211', amountPaid: 100, paidDate: '2026-09-10', orNumber: 'OR-0003' },
-  { id: 4, feeId: 1, studentName: 'Mark Anthony Sarmiento', studentId: '2022-00456', amountPaid: 150, paidDate: '2026-09-29', orNumber: 'OR-0004' },
-  { id: 5, feeId: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', amountPaid: 250, paidDate: '2026-11-03', orNumber: 'OR-0015' },
-  { id: 6, feeId: 2, studentName: 'Rhea Lyn Cabahug', studentId: '2024-01577', amountPaid: 150, paidDate: '2026-11-10', orNumber: 'OR-0016' },
-  { id: 7, feeId: 2, studentName: 'Jerome Lumbab', studentId: '2023-00342', amountPaid: 250, paidDate: '2026-11-14', orNumber: 'OR-0017' },
-  { id: 8, feeId: 3, studentName: 'Kristine Joy Bautista', studentId: '2025-02211', amountPaid: 200, paidDate: '2026-12-01', orNumber: 'OR-0031' },
-  { id: 9, feeId: 4, studentName: 'Jerome Lumbab', studentId: '2023-00342', amountPaid: 50, paidDate: '2026-11-20', orNumber: 'OR-0040' },
-  { id: 10, feeId: 4, studentName: 'Princess Anne Gonzaga', studentId: '2025-03019', amountPaid: 50, paidDate: '2026-12-04', orNumber: 'OR-0041' },
-  { id: 11, feeId: 6, studentName: 'Mark Anthony Sarmiento', studentId: '2022-00456', amountPaid: 100, paidDate: '2026-12-12', orNumber: 'OR-0050' },
+  { id: 1, feeId: 1, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', amountPaid: 150, paidDate: '2026-08-28', orNumber: 'OR-0001' },
+  { id: 2, feeId: 1, studentName: 'John Carlo Dela Peña', studentId: '2023-0871', amountPaid: 150, paidDate: '2026-09-02', orNumber: 'OR-0002' },
+  { id: 3, feeId: 1, studentName: 'Kristine Joy Bautista', studentId: '2025-2211', amountPaid: 100, paidDate: '2026-09-10', orNumber: 'OR-0003' },
+  { id: 4, feeId: 1, studentName: 'Mark Anthony Sarmiento', studentId: '2022-0456', amountPaid: 150, paidDate: '2026-09-29', orNumber: 'OR-0004' },
+  { id: 5, feeId: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', amountPaid: 250, paidDate: '2026-11-03', orNumber: 'OR-0015' },
+  { id: 6, feeId: 2, studentName: 'Rhea Lyn Cabahug', studentId: '2024-1577', amountPaid: 150, paidDate: '2026-11-10', orNumber: 'OR-0016' },
+  { id: 7, feeId: 2, studentName: 'Jerome Lumbab', studentId: '2023-0342', amountPaid: 250, paidDate: '2026-11-14', orNumber: 'OR-0017' },
+  { id: 8, feeId: 3, studentName: 'Kristine Joy Bautista', studentId: '2025-2211', amountPaid: 200, paidDate: '2026-12-01', orNumber: 'OR-0031' },
+  { id: 9, feeId: 4, studentName: 'Jerome Lumbab', studentId: '2023-0342', amountPaid: 50, paidDate: '2026-11-20', orNumber: 'OR-0040' },
+  { id: 10, feeId: 4, studentName: 'Princess Anne Gonzaga', studentId: '2025-3019', amountPaid: 50, paidDate: '2026-12-04', orNumber: 'OR-0041' },
+  { id: 11, feeId: 6, studentName: 'Mark Anthony Sarmiento', studentId: '2022-0456', amountPaid: 100, paidDate: '2026-12-12', orNumber: 'OR-0050' },
 ];
 
 // Online payment submissions from the sample member (user 2). They are claims, not money:
 // the officer checks the account, then confirms or rejects. Reference numbers are made up.
 export const submissions = [
-  { id: 1, feeId: 3, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'GCash', amount: 450, referenceNumber: '9011 2233 4455', status: 'Pending', rejectReason: '' },
-  { id: 2, feeId: 6, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'Maya', amount: 100, referenceNumber: 'MAYA-55102', status: 'Pending', rejectReason: '' },
-  { id: 3, feeId: 5, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'GCash', amount: 10, referenceNumber: '9011 0000 1111', status: 'Rejected', rejectReason: 'The amount is ₱10.00 but the sanction is ₱20.00. Please send the rest and submit again.' },
+  { id: 1, feeId: 3, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'GCash', amount: 450, referenceNumber: '9011 2233 4455', status: 'Pending', rejectReason: '' },
+  { id: 2, feeId: 6, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'Maya', amount: 100, referenceNumber: 'MAYA-55102', status: 'Pending', rejectReason: '' },
+  { id: 3, feeId: 5, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'GCash', amount: 10, referenceNumber: '9011 0000 1111', status: 'Rejected', rejectReason: 'The amount is ₱10.00 but the sanction is ₱20.00. Please send the rest and submit again.' },
 ];

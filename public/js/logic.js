@@ -9,7 +9,7 @@
 // try/catch and shows error.message in a view.
 
 export const FEE_CATEGORIES = ['Membership Due', 'Event Fee', 'Uniform', 'Sanction', 'Other'];
-export const STUDENT_ID_PATTERN = /^\d{4}-\d{5}$/; // e.g. 2023-01234
+export const STUDENT_ID_PATTERN = /^\d{4}-\d{4}$/; // e.g. 2024-0123 (year, dash, 4 digits)
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
 export const USER_ROLES = ['officer', 'member'];
 export const MIN_PASSWORD_LENGTH = 8;
@@ -135,7 +135,7 @@ export const getPaymentStatus = (amountDue, totalPaid, dueDate, today) => {
 };
 
 /**
- * Groups payments by student ID: { '2023-01234': [payment, payment], ... }
+ * Groups payments by student ID: { '2024-0123': [payment, payment], ... }
  * (A student may pay a fee in parts.)
  */
 export const groupByStudent = (payments) => {
@@ -144,7 +144,7 @@ export const groupByStudent = (payments) => {
   payments.forEach((payment) => {
     const { studentId } = payment;
     if (!STUDENT_ID_PATTERN.test(studentId ?? '')) {
-      throw new Error(`Student ID "${studentId}" must look like 2023-01234.`);
+      throw new Error(`Student ID "${studentId}" must look like 2024-0123.`);
     }
     if (!groups[studentId]) groups[studentId] = [];
     groups[studentId].push(payment);
@@ -274,7 +274,7 @@ export const validateSubmission = (data) => {
 
   const studentId = cleanText(data.studentId);
   if (!STUDENT_ID_PATTERN.test(studentId)) {
-    throw new Error('Student ID must use the format YYYY-NNNNN, e.g. 2023-01234.');
+    throw new Error('Student ID must use the format YYYY-NNNN, e.g. 2024-0123.');
   }
 
   const method = cleanText(data.method);
@@ -320,7 +320,7 @@ export const validatePayment = (data) => {
 
   const studentId = cleanText(data.studentId);
   if (!STUDENT_ID_PATTERN.test(studentId)) {
-    throw new Error('Student ID must use the format YYYY-NNNNN, e.g. 2023-01234.');
+    throw new Error('Student ID must use the format YYYY-NNNN, e.g. 2024-0123.');
   }
 
   const amountPaid = toNumber(data.amountPaid);
