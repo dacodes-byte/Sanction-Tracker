@@ -43,7 +43,7 @@ Only members submit online payments (officers → **403**).
 - **fees**: title, description, category (`Membership Due` | `Event Fee` | `Uniform` | `Sanction` | `Other`),
   amount (> 0), dueDate, penaltyPerDay (default 0), penaltyCap (default 0 = no cap),
   gcashAccount / mayaAccount / bankAccount (optional text; empty = method not accepted), owner → users
-- **payments**: fee → fees, studentName, studentId (format `YYYY-NNNNN`, e.g. `2023-01234`),
+- **payments**: fee → fees, studentName, studentId (format `YYYY-NNNN`, e.g. `2024-0123`),
   amountPaid (> 0), paidDate, orNumber, recordedBy → users
 - **payment_submissions** (online, manual verification): fee → fees, submittedBy → users, studentName, studentId,
   method (`GCash` | `Maya` | `Bank transfer`), amount (> 0), referenceNumber (unique among non-rejected,

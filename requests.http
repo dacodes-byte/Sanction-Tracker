@@ -309,7 +309,7 @@ Content-Type: application/json
 
 {
   "studentName": "Pedro Penduko",
-  "studentId": "2023-09999",
+  "studentId": "2023-9999",
   "amountPaid": 50,
   "paidDate": "2027-02-10",
   "orNumber": "OR-1090"
@@ -322,7 +322,7 @@ Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
 
 {
   "studentName": "Pedro Penduko",
-  "studentId": "2023-09999",
+  "studentId": "2023-9999",
   "amountPaid": 50,
   "paidDate": "2027-02-10",
   "orNumber": "OR-1091"
@@ -336,7 +336,7 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Juan Dela Cruz",
-  "studentId": "2023-01234",
+  "studentId": "2023-1234",
   "amountPaid": 150,
   "paidDate": "2027-02-10",
   "orNumber": "OR-1001"
@@ -362,7 +362,7 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Maria Santos",
-  "studentId": "2024-05678",
+  "studentId": "2024-5678",
   "amountPaid": 100,
   "paidDate": "2027-02-11",
   "orNumber": "or-1001"
@@ -375,7 +375,7 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Juan Dela Cruz",
-  "studentId": "2023-01234",
+  "studentId": "2023-1234",
   "amountPaid": 150,
   "paidDate": "2027-02-10",
   "orNumber": "OR-1003"
@@ -398,7 +398,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1001"
@@ -410,7 +410,7 @@ Content-Type: application/json
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1009"
@@ -423,7 +423,7 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1009"
@@ -436,7 +436,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "  "
@@ -449,7 +449,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 0,
   "referenceNumber": "GC-REF-1009"
@@ -462,7 +462,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "PayPal",
   "amount": 280,
   "referenceNumber": "GC-REF-1009"
@@ -475,7 +475,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "Maya",
   "amount": 280,
   "referenceNumber": "GC-REF-1009"
@@ -488,7 +488,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "gc-ref-1001"
@@ -501,7 +501,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1009"
@@ -568,7 +568,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1002"
@@ -609,7 +609,7 @@ Authorization: Bearer {{loginMember.response.body.$.token}}
 
 {
   "studentName": "Andrea Mae Villanueva",
-  "studentId": "2024-01234",
+  "studentId": "2024-1234",
   "method": "GCash",
   "amount": 280,
   "referenceNumber": "GC-REF-1002"
