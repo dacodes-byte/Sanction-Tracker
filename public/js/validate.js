@@ -10,8 +10,6 @@
 // The real business rules live in logic.js (validateFee / validatePayment), which
 // model.js runs again before saving; the controller catches and shows any error.
 
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
-
 // Show one field's error (or clear it when message is '')
 const setFieldError = (input, message) => {
   const errorEl = document.getElementById(`${input.id}-error`);

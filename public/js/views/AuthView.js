@@ -1,8 +1,8 @@
 // AuthView.js — the log-in and register forms (one view, two pages).
 // <body data-page="login|register"> decides which rules apply.
-// Real accounts (bcrypt + JWT) arrive in Activity 6; for now the forms only check input.
+// The friendly per-field checks are here; the server checks again with logic.js.
 import FormView from './FormView.js';
-import { EMAIL_PATTERN } from '../validate.js';
+import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH } from '../logic.js';
 
 const emailRule = (value) => (EMAIL_PATTERN.test(value) ? '' : 'Enter a valid email, e.g. juan@dorsu.edu.ph.');
 
@@ -18,7 +18,7 @@ const registerRules = {
   // The second parameter is the whole form, so a rule can look at another field
   orgName: (value, form) =>
     form.elements.role.value === 'officer' && !value ? 'Officers must enter their organization.' : '',
-  password: (value) => (value.length >= 8 ? '' : 'Use at least 8 characters.'),
+  password: (value) => (value.length >= MIN_PASSWORD_LENGTH ? '' : `Use at least ${MIN_PASSWORD_LENGTH} characters.`),
   confirmPassword: (value, form) =>
     value && value === form.elements.password.value.trim() ? '' : 'Passwords do not match.',
 };

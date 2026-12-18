@@ -10,6 +10,9 @@
 
 export const FEE_CATEGORIES = ['Membership Due', 'Event Fee', 'Uniform', 'Sanction', 'Other'];
 export const STUDENT_ID_PATTERN = /^\d{4}-\d{5}$/; // e.g. 2023-01234
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
+export const USER_ROLES = ['officer', 'member'];
+export const MIN_PASSWORD_LENGTH = 8;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;      // e.g. 2026-09-30
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -260,4 +263,43 @@ export const validatePayment = (data) => {
   if (orNumber.length < 1 || orNumber.length > 30) throw new Error('OR number must be 1 to 30 characters.');
 
   return { studentName, studentId, amountPaid: roundMoney(amountPaid), paidDate, orNumber };
+};
+
+/**
+ * Checks register form data. Returns { name, email, password, role, orgName }.
+ * Email is lower-cased so "Juan@DOrSU.edu.ph" and "juan@dorsu.edu.ph" are the same account.
+ * The password is NOT trimmed: spaces are allowed and count.
+ */
+export const validateRegistration = (data) => {
+  if (!data || typeof data !== 'object') throw new Error('Account details are missing.');
+
+  const name = cleanText(data.name);
+  if (name.length < 2 || name.length > 100) throw new Error('Name must be 2 to 100 characters.');
+
+  const email = cleanText(data.email).toLowerCase();
+  if (!EMAIL_PATTERN.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
+
+  const password = typeof data.password === 'string' ? data.password : '';
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > 72) {
+    // bcrypt only uses the first 72 bytes, so longer passwords are refused
+    throw new Error(`Password must be ${MIN_PASSWORD_LENGTH} to 72 characters.`);
+  }
+
+  const role = cleanText(data.role);
+  if (!USER_ROLES.includes(role)) throw new Error('Role must be officer or member.');
+
+  const orgName = cleanText(data.orgName);
+  if (role === 'officer' && orgName.length < 2) throw new Error('Officers must enter their organization name.');
+  if (orgName.length > 100) throw new Error('Organization name must be 100 characters or less.');
+
+  return { name, email, password, role, orgName };
+};
+
+/** Checks log-in form data. Returns { email, password }. */
+export const validateLogin = (data) => {
+  if (!data || typeof data !== 'object') throw new Error('Log-in details are missing.');
+  const email = cleanText(data.email).toLowerCase();
+  const password = typeof data.password === 'string' ? data.password : '';
+  if (!email || !password) throw new Error('Enter your email and password.');
+  return { email, password };
 };
