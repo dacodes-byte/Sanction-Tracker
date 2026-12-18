@@ -39,25 +39,28 @@
       <p class="muted">Members will see this on the fee list. Fields marked “optional” can be left blank.</p>
 
       <form id="fee-form" novalidate>
-        <div class="field">
-          <label for="title">Title</label>
-          <span class="hint" id="title-hint">Short and clear, e.g. “Intramurals 2026 Event Fee”</span>
-          <input id="title" name="title" type="text" maxlength="80" required
-                 aria-describedby="title-hint title-error">
-          <p class="field-error" id="title-error" aria-live="polite"></p>
-        </div>
+        <!-- Laptop: two fields side by side (.field-row); phone: one column -->
+        <div class="field-row">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" name="title" type="text" maxlength="80" required
+                   aria-describedby="title-hint title-error">
+            <span class="hint" id="title-hint">Short and clear, e.g. “Intramurals 2026 Event Fee”</span>
+            <p class="field-error" id="title-error" aria-live="polite"></p>
+          </div>
 
-        <div class="field">
-          <label for="category">Category</label>
-          <select id="category" name="category" required aria-describedby="category-error">
-            <option value="">Choose a category…</option>
-            <option>Membership Due</option>
-            <option>Event Fee</option>
-            <option>Uniform</option>
-            <option>Sanction</option>
-            <option>Other</option>
-          </select>
-          <p class="field-error" id="category-error" aria-live="polite"></p>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category" required aria-describedby="category-error">
+              <option value="">Choose a category…</option>
+              <option>Membership Due</option>
+              <option>Event Fee</option>
+              <option>Uniform</option>
+              <option>Sanction</option>
+              <option>Other</option>
+            </select>
+            <p class="field-error" id="category-error" aria-live="polite"></p>
+          </div>
         </div>
 
         <!-- Only Uniform and Other (merch) fees can allow quantity; FeeFormView disables the box for the rest -->
@@ -105,9 +108,9 @@
             </div>
             <div class="field">
               <label for="penaltyCap">Maximum penalty (₱)</label>
-              <span class="hint" id="penaltyCap-hint">0 = no maximum</span>
               <input id="penaltyCap" name="penaltyCap" type="number" min="0" step="0.01"
                      value="0" inputmode="decimal" aria-describedby="penalty-hint penaltyCap-hint penaltyCap-error">
+              <span class="hint" id="penaltyCap-hint">0 = no maximum</span>
               <p class="field-error" id="penaltyCap-error" aria-live="polite"></p>
             </div>
           </div>
@@ -119,17 +122,19 @@
             Where members can send this fee, e.g. "0917 123 4567 (Juan Dela Cruz)". Leave a box empty if you
             do not accept that method. You will check each online payment yourself before it counts.
           </p>
-          <div class="field">
-            <label for="gcashAccount">GCash</label>
-            <input id="gcashAccount" name="gcashAccount" type="text" maxlength="100"
-                   aria-describedby="accounts-hint gcashAccount-error">
-            <p class="field-error" id="gcashAccount-error" aria-live="polite"></p>
-          </div>
-          <div class="field">
-            <label for="mayaAccount">Maya</label>
-            <input id="mayaAccount" name="mayaAccount" type="text" maxlength="100"
-                   aria-describedby="accounts-hint mayaAccount-error">
-            <p class="field-error" id="mayaAccount-error" aria-live="polite"></p>
+          <div class="field-row">
+            <div class="field">
+              <label for="gcashAccount">GCash</label>
+              <input id="gcashAccount" name="gcashAccount" type="text" maxlength="100"
+                     aria-describedby="accounts-hint gcashAccount-error">
+              <p class="field-error" id="gcashAccount-error" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="mayaAccount">Maya</label>
+              <input id="mayaAccount" name="mayaAccount" type="text" maxlength="100"
+                     aria-describedby="accounts-hint mayaAccount-error">
+              <p class="field-error" id="mayaAccount-error" aria-live="polite"></p>
+            </div>
           </div>
           <div class="field">
             <label for="bankAccount">Bank transfer</label>

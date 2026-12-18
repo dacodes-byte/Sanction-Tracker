@@ -51,19 +51,21 @@
         <!-- novalidate: we show our own inline messages instead of the browser's pop-ups.
              The HTML attributes (required, min, inputmode...) still help mobile keyboards and screen readers. -->
         <form id="payment-form" novalidate>
-          <div class="field">
-            <label for="studentName">Student name</label>
-            <input id="studentName" name="studentName" type="text" autocomplete="off" maxlength="100" required
-                   aria-describedby="studentName-error">
-            <p class="field-error" id="studentName-error" aria-live="polite"></p>
-          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="studentName">Student name</label>
+              <input id="studentName" name="studentName" type="text" autocomplete="off" maxlength="100" required
+                     aria-describedby="studentName-error">
+              <p class="field-error" id="studentName-error" aria-live="polite"></p>
+            </div>
 
-          <div class="field">
-            <label for="studentId">Student ID</label>
-            <span class="hint" id="studentId-hint">Format: YYYY-NNNN, e.g. 2024-0123</span>
-            <input id="studentId" name="studentId" type="text" inputmode="numeric" required
-                   placeholder="2024-0123" aria-describedby="studentId-hint studentId-error">
-            <p class="field-error" id="studentId-error" aria-live="polite"></p>
+            <div class="field">
+              <label for="studentId">Student ID</label>
+              <input id="studentId" name="studentId" type="text" inputmode="numeric" required
+                     placeholder="2024-0123" aria-describedby="studentId-hint studentId-error">
+              <span class="hint" id="studentId-hint">Format: YYYY-NNNN, e.g. 2024-0123</span>
+              <p class="field-error" id="studentId-error" aria-live="polite"></p>
+            </div>
           </div>
 
           <div class="field-row">
@@ -82,9 +84,9 @@
 
           <div class="field">
             <label for="orNumber">OR number</label>
-            <span class="hint" id="orNumber-hint">The number printed on the official receipt</span>
             <input id="orNumber" name="orNumber" type="text" maxlength="30" required
                    aria-describedby="orNumber-hint orNumber-error">
+            <span class="hint" id="orNumber-hint">The number printed on the official receipt</span>
             <p class="field-error" id="orNumber-error" aria-live="polite"></p>
           </div>
 
@@ -110,54 +112,58 @@
         <section class="card form-card" id="submission-form-card" aria-labelledby="submission-heading">
           <h3 id="submission-heading">Submit your payment</h3>
           <form id="submission-form" novalidate>
-            <div class="field">
-              <label for="method">Payment method</label>
-              <!-- The options are the methods this fee accepts (filled in by SubmissionFormView) -->
-              <select id="method" name="method" required aria-describedby="method-error"></select>
-              <p class="field-error" id="method-error" aria-live="polite"></p>
+            <!-- Laptop: pairs side by side (.field-row); phone: one column -->
+            <div class="field-row">
+              <div class="field">
+                <label for="subStudentName">Student name</label>
+                <input id="subStudentName" name="studentName" type="text" maxlength="100" required
+                       autocomplete="name" aria-describedby="subStudentName-error">
+                <p class="field-error" id="subStudentName-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="subStudentId">Student ID</label>
+                <input id="subStudentId" name="studentId" type="text" inputmode="numeric" required
+                       placeholder="2024-0123" aria-describedby="subStudentId-hint subStudentId-error">
+                <span class="hint" id="subStudentId-hint">Format: YYYY-NNNN, e.g. 2024-0123</span>
+                <p class="field-error" id="subStudentId-error" aria-live="polite"></p>
+              </div>
             </div>
 
-            <div class="field">
-              <label for="subStudentName">Student name</label>
-              <input id="subStudentName" name="studentName" type="text" maxlength="100" required
-                     autocomplete="name" aria-describedby="subStudentName-error">
-              <p class="field-error" id="subStudentName-error" aria-live="polite"></p>
-            </div>
-
-            <div class="field">
-              <label for="subStudentId">Student ID</label>
-              <span class="hint" id="subStudentId-hint">Format: YYYY-NNNN, e.g. 2024-0123</span>
-              <input id="subStudentId" name="studentId" type="text" inputmode="numeric" required
-                     placeholder="2024-0123" aria-describedby="subStudentId-hint subStudentId-error">
-              <p class="field-error" id="subStudentId-error" aria-live="polite"></p>
-            </div>
-
-            <!-- Only for fees that allow quantity (uniforms, merch). Hidden AND disabled otherwise:
-                 a disabled input is not sent, so the quantity counts as 1. -->
-            <div class="field" id="quantity-field" hidden>
-              <label for="quantity">Quantity</label>
-              <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="1"
-                     inputmode="numeric" disabled aria-describedby="quantity-error">
-              <p class="field-error" id="quantity-error" aria-live="polite"></p>
+            <div class="field-row">
+              <div class="field">
+                <label for="method">Payment method</label>
+                <!-- The options are the methods this fee accepts (filled in by SubmissionFormView) -->
+                <select id="method" name="method" required aria-describedby="method-error"></select>
+                <p class="field-error" id="method-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="referenceNumber">Reference number</label>
+                <input id="referenceNumber" name="referenceNumber" type="text" maxlength="40" required
+                       autocomplete="off" aria-describedby="referenceNumber-hint referenceNumber-error">
+                <span class="hint" id="referenceNumber-hint">Shown in your GCash, Maya or bank app after you pay</span>
+                <p class="field-error" id="referenceNumber-error" aria-live="polite"></p>
+              </div>
             </div>
 
             <!-- Updated as the quantity changes. aria-live: screen readers hear the new total. -->
             <p class="expected-total" id="expected-total" aria-live="polite"></p>
 
-            <div class="field">
-              <label for="subAmount">Amount sent (₱)</label>
-              <span class="hint" id="subAmount-hint">Must be exactly the total above</span>
-              <input id="subAmount" name="amount" type="number" min="0.01" step="0.01"
-                     inputmode="decimal" required aria-describedby="subAmount-hint subAmount-error">
-              <p class="field-error" id="subAmount-error" aria-live="polite"></p>
-            </div>
-
-            <div class="field">
-              <label for="referenceNumber">Reference number</label>
-              <span class="hint" id="referenceNumber-hint">Shown in your GCash, Maya or bank app after you pay</span>
-              <input id="referenceNumber" name="referenceNumber" type="text" maxlength="40" required
-                     autocomplete="off" aria-describedby="referenceNumber-hint referenceNumber-error">
-              <p class="field-error" id="referenceNumber-error" aria-live="polite"></p>
+            <div class="field-row">
+              <!-- Only for fees that allow quantity (uniforms, merch). Hidden AND disabled otherwise:
+                   a disabled input is not sent, so the quantity counts as 1. -->
+              <div class="field" id="quantity-field" hidden>
+                <label for="quantity">Quantity</label>
+                <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="1"
+                       inputmode="numeric" disabled aria-describedby="quantity-error">
+                <p class="field-error" id="quantity-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="subAmount">Amount sent (₱)</label>
+                <input id="subAmount" name="amount" type="number" min="0.01" step="0.01"
+                       inputmode="decimal" required aria-describedby="subAmount-hint subAmount-error">
+                <span class="hint" id="subAmount-hint">Must be exactly the total above</span>
+                <p class="field-error" id="subAmount-error" aria-live="polite"></p>
+              </div>
             </div>
 
             <button class="btn btn-primary btn-block" type="submit">Submit payment</button>
