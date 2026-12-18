@@ -9,6 +9,7 @@ import {
   deleteFee,
   createPayment,
 } from '../controllers/feeController.js';
+import { getSubmissions, createSubmission } from '../controllers/submissionController.js';
 import { requireAuth, requireOfficer } from '../middleware/auth.js';
 
 const router = Router();
@@ -22,5 +23,7 @@ router.get('/:id', getFee);                                        // GET    /ap
 router.put('/:id', requireAuth, updateFee);                        // PUT    /api/fees/3      (owner)
 router.delete('/:id', requireAuth, deleteFee);                     // DELETE /api/fees/3      (owner)
 router.post('/:id/payments', requireAuth, createPayment);          // POST   /api/fees/3/payments (owner)
+router.get('/:id/submissions', requireAuth, getSubmissions);       // GET    /api/fees/3/submissions (owner: all; others: their own)
+router.post('/:id/submissions', requireAuth, createSubmission);    // POST   /api/fees/3/submissions (members)
 
 export default router;
