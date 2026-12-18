@@ -27,6 +27,9 @@ export const SUBMISSION_STATUSES = ['Pending', 'Confirmed', 'Rejected'];
 export const QUANTITY_CATEGORIES = ['Uniform', 'Other'];
 export const MAX_QUANTITY = 20;
 
+// A fee is "Due soon" from this many days before its due date
+export const DUE_SOON_DAYS = 7;
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;      // e.g. 2026-09-30
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -139,6 +142,38 @@ export const getPaymentStatus = (amountDue, totalPaid, dueDate, today) => {
   if (isPastDue) return 'Overdue';
   if (totalPaid > 0) return 'Partial';
   return 'Unpaid';
+};
+
+/**
+ * Days from today until the due date: 3 = in 3 days, 0 = today, -5 = five days ago.
+ */
+export const daysUntilDue = (dueDate, today) => toDayNumber(dueDate, 'Due date') - toDayNumber(today, 'Today');
+
+/**
+ * A FEE's status by its due date: "Open" | "Due soon" | "Past due".
+ * (Not "Overdue": that word is for a STUDENT who still owes. The app does not know how many
+ * students must pay a fee, so a fee past its due date may already be fully paid.)
+ */
+export const getFeeDueStatus = (dueDate, today) => {
+  const days = daysUntilDue(dueDate, today);
+  if (days < 0) return 'Past due';
+  if (days <= DUE_SOON_DAYS) return 'Due soon';
+  return 'Open';
+};
+
+/**
+ * Numbers for the home page summary cards.
+ * Returns { total, dueSoon, pastDue, mine } — mine = fees posted by this user (0 when userId is null).
+ */
+export const summarizeFees = (fees, today, userId = null) => {
+  requireList(fees, 'Fees');
+  const statuses = fees.map((fee) => getFeeDueStatus(fee.dueDate, today));
+  return {
+    total: fees.length,
+    dueSoon: statuses.filter((status) => status === 'Due soon').length,
+    pastDue: statuses.filter((status) => status === 'Past due').length,
+    mine: userId === null ? 0 : fees.filter((fee) => fee.ownerId === userId).length,
+  };
 };
 
 /**

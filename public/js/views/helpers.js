@@ -9,8 +9,9 @@ export const categoryTagHTML = (category) => {
 
 // Status badge, e.g. "✓ Paid". The word is always shown (never color alone).
 // Works for payment statuses (Paid, Partial, Unpaid, Overdue) and online submissions
-// (Pending, Confirmed, Rejected); each has a badge--… class in style.css.
+// (Pending, Confirmed, Rejected) and fee due statuses (Open, Due soon, Past due); each has a
+// badge--… class in style.css ("Due soon" → badge--due-soon).
 export const statusBadge = (status) => {
   const icon = status === 'Paid' || status === 'Confirmed' ? '<span aria-hidden="true">✓</span> ' : '';
-  return `<span class="badge badge--${status.toLowerCase()}">${icon}${escapeHTML(status)}</span>`;
+  return `<span class="badge badge--${status.toLowerCase().replace(/\s+/g, '-')}">${icon}${escapeHTML(status)}</span>`;
 };
