@@ -14,6 +14,12 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@somethin
 export const USER_ROLES = ['officer', 'member'];
 export const MIN_PASSWORD_LENGTH = 8;
 
+// Online payments (manual verification only — the app never moves money).
+// Each method has its own account-details field on a fee.
+export const PAYMENT_METHODS = ['GCash', 'Maya', 'Bank transfer'];
+export const ACCOUNT_FIELDS = { GCash: 'gcashAccount', Maya: 'mayaAccount', 'Bank transfer': 'bankAccount' };
+export const SUBMISSION_STATUSES = ['Pending', 'Confirmed', 'Rejected'];
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;      // e.g. 2026-09-30
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -225,6 +231,15 @@ export const validateFee = (data) => {
   requireNonNegative(penaltyPerDay, 'Penalty per day');
   requireNonNegative(penaltyCap, 'Maximum penalty');
 
+  // Optional: where members can send online payments, e.g. "0917 123 4567 (Carlo Reyes)".
+  // An empty box means this fee does not accept that method.
+  const accounts = {};
+  PAYMENT_METHODS.forEach((method) => {
+    const field = ACCOUNT_FIELDS[method];
+    accounts[field] = cleanText(data[field]);
+    if (accounts[field].length > 100) throw new Error(`${method} account details must be 100 characters or less.`);
+  });
+
   return {
     title,
     description,
@@ -233,7 +248,62 @@ export const validateFee = (data) => {
     dueDate,
     penaltyPerDay: roundMoney(penaltyPerDay),
     penaltyCap: roundMoney(penaltyCap),
+    ...accounts,
   };
+};
+
+/** The methods a fee accepts: the ones whose account details are filled in. */
+export const acceptedMethods = (fee) => {
+  checkFee(fee);
+  return PAYMENT_METHODS.filter((method) => cleanText(fee[ACCOUNT_FIELDS[method]]) !== '');
+};
+
+/**
+ * Checks a member's online payment submission. Returns
+ * { studentName, studentId, method, amount, referenceNumber }. Throws on the FIRST problem.
+ * Whether the FEE accepts the method, and whether the reference number is new, need the
+ * database, so the server checks those.
+ */
+export const validateSubmission = (data) => {
+  if (!data || typeof data !== 'object') throw new Error('Payment details are missing.');
+
+  const studentName = cleanText(data.studentName);
+  if (studentName.length < 2 || studentName.length > 100) {
+    throw new Error('Student name must be 2 to 100 characters.');
+  }
+
+  const studentId = cleanText(data.studentId);
+  if (!STUDENT_ID_PATTERN.test(studentId)) {
+    throw new Error('Student ID must use the format YYYY-NNNNN, e.g. 2023-01234.');
+  }
+
+  const method = cleanText(data.method);
+  if (!PAYMENT_METHODS.includes(method)) {
+    throw new Error(`Payment method must be one of: ${PAYMENT_METHODS.join(', ')}.`);
+  }
+
+  const amount = toNumber(data.amount);
+  requirePositive(amount, 'Amount');
+
+  const referenceNumber = cleanText(data.referenceNumber);
+  if (referenceNumber === '') throw new Error('Reference number is required.');
+  if (referenceNumber.length > 40) throw new Error('Reference number must be 40 characters or less.');
+
+  return { studentName, studentId, method, amount: roundMoney(amount), referenceNumber };
+};
+
+/** Confirming a submission: the officer gives the OR number they issued. Returns { orNumber }. */
+export const validateConfirmation = (data) => {
+  const orNumber = cleanText(data?.orNumber);
+  if (orNumber.length < 1 || orNumber.length > 30) throw new Error('OR number must be 1 to 30 characters.');
+  return { orNumber };
+};
+
+/** Rejecting a submission: a reason is required, so the member knows what to fix. Returns { reason }. */
+export const validateRejection = (data) => {
+  const reason = cleanText(data?.reason);
+  if (reason.length < 3 || reason.length > 200) throw new Error('Reason must be 3 to 200 characters.');
+  return { reason };
 };
 
 /**
