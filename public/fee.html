@@ -132,10 +132,23 @@
               <p class="field-error" id="subStudentId-error" aria-live="polite"></p>
             </div>
 
+            <!-- Only for fees that allow quantity (uniforms, merch). Hidden AND disabled otherwise:
+                 a disabled input is not sent, so the quantity counts as 1. -->
+            <div class="field" id="quantity-field" hidden>
+              <label for="quantity">Quantity</label>
+              <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="1"
+                     inputmode="numeric" disabled aria-describedby="quantity-error">
+              <p class="field-error" id="quantity-error" aria-live="polite"></p>
+            </div>
+
+            <!-- Updated as the quantity changes. aria-live: screen readers hear the new total. -->
+            <p class="expected-total" id="expected-total" aria-live="polite"></p>
+
             <div class="field">
               <label for="subAmount">Amount sent (₱)</label>
+              <span class="hint" id="subAmount-hint">Must be exactly the total above</span>
               <input id="subAmount" name="amount" type="number" min="0.01" step="0.01"
-                     inputmode="decimal" required aria-describedby="subAmount-error">
+                     inputmode="decimal" required aria-describedby="subAmount-hint subAmount-error">
               <p class="field-error" id="subAmount-error" aria-live="polite"></p>
             </div>
 

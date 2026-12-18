@@ -662,7 +662,37 @@ progress::-moz-progress-bar { background: var(--orange); }
 
 .submission__main { display: grid; gap: var(--space-1); min-width: 0; }
 .submission__main > * { overflow-wrap: anywhere; }
-.submission__reason { flex-basis: 100%; margin: 0; }
+/* Reason / note: a full-width line under the details, not squeezed next to the badge */
+.submission__reason,
+.submission__note { flex-basis: 100%; margin: 0; }
+
+/* Expected total on the Pay online form: a key number, so bold and orange-ink (5.3:1 on grey) */
+.expected-total {
+  margin: 0 0 var(--space-3);
+  font-weight: 700;
+  color: var(--orange-ink);
+}
+
+/* Checkbox with its label on one line (the normal .field input rule makes inputs full width) */
+.field--check .check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px; /* easy to tap */
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.field--check input[type="checkbox"] {
+  width: 1.25rem;
+  min-height: 0;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--orange-ink);
+}
+
+/* A disabled box (category is not Uniform or Other): grey label. Muted is 5.6:1 on grey, still readable */
+.field--check .check:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
 
 /* The officer's Confirm / Reject form, under the submission's details */
 .review-form {

@@ -1,5 +1,6 @@
 // FeeFormView.js — the create / edit fee form.
 import FormView from './FormView.js';
+import { QUANTITY_CATEGORIES } from '../logic.js';
 
 class FeeFormView extends FormView {
   _parentElement = document.querySelector('#fee-form-card');
@@ -30,6 +31,22 @@ class FeeFormView extends FormView {
     fields.forEach((name) => {
       this._form.elements[name].value = fee[name];
     });
+    this._form.elements.allowQuantity.checked = fee.allowQuantity; // a checkbox uses .checked, not .value
+    this._syncQuantityBox();
+  }
+
+  // "Allow quantity" only makes sense for item fees. When another category is chosen, untick and
+  // disable the box (a disabled box is not sent with the form, so the fee is saved as quantity 1).
+  enableQuantityToggle() {
+    this._form.elements.category.addEventListener('change', () => this._syncQuantityBox());
+    this._syncQuantityBox();
+  }
+
+  _syncQuantityBox() {
+    const box = this._form.elements.allowQuantity;
+    const allowed = QUANTITY_CATEGORIES.includes(this._form.elements.category.value);
+    box.disabled = !allowed;
+    if (!allowed) box.checked = false;
   }
 }
 

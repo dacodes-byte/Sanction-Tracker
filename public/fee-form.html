@@ -60,6 +60,18 @@
           <p class="field-error" id="category-error" aria-live="polite"></p>
         </div>
 
+        <!-- Only Uniform and Other (merch) fees can allow quantity; FeeFormView disables the box for the rest -->
+        <div class="field field--check">
+          <label class="check" for="allowQuantity">
+            <input id="allowQuantity" name="allowQuantity" type="checkbox" aria-describedby="allowQuantity-hint">
+            Allow quantity
+          </label>
+          <span class="hint" id="allowQuantity-hint">
+            For uniforms and merch (Uniform or Other): a student can buy more than one, and pays the amount × quantity.
+            Dues, event fees and sanctions are always one per student.
+          </span>
+        </div>
+
         <div class="field">
           <label for="description">Description <span class="muted">(optional)</span></label>
           <textarea id="description" name="description" maxlength="300"

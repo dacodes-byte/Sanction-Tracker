@@ -205,11 +205,12 @@ const replaceSubmission = (submission) => {
   state.submissions = state.submissions.map((old) => (sameId(old.id, submission.id) ? submission : old));
 };
 
+// The fee is needed to check that amount = fee amount × quantity.
 // 409 if the reference number was already submitted — the server's message is shown
 export const submitOnlinePayment = async (feeId, data) => {
   const submission = await request(`/fees/${encodeURIComponent(feeId)}/submissions`, {
     method: 'POST',
-    body: JSON.stringify(validateSubmission(data)),
+    body: JSON.stringify(validateSubmission(data, getFee(feeId))),
   });
   state.submissions = [submission, ...state.submissions];
   return submission;

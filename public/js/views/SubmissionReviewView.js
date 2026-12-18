@@ -66,7 +66,7 @@ class SubmissionReviewView extends View {
   }
 
   _generateItem(submission) {
-    const { id, studentName, studentId, method, amount, referenceNumber, status, rejectReason, submittedAt } = submission;
+    const { id, studentName, studentId, method, quantity, amount, referenceNumber, status, rejectReason, submittedAt } = submission;
     const ref = escapeHTML(referenceNumber);
 
     let action;
@@ -89,7 +89,7 @@ class SubmissionReviewView extends View {
     } else if (status === 'Rejected') {
       action = `<p class="submission__reason">Reason: ${escapeHTML(rejectReason)}</p>`;
     } else {
-      action = '<p class="muted">Recorded in the payments table.</p>';
+      action = '<p class="muted submission__note">Recorded in the payments table.</p>';
     }
 
     return `
@@ -97,6 +97,7 @@ class SubmissionReviewView extends View {
         <div class="submission__main">
           <strong>${escapeHTML(studentName)}</strong> <span class="cell-note">${escapeHTML(studentId)}</span>
           <span>${formatPeso(amount)} by ${escapeHTML(method)} · Ref. <strong>${ref}</strong></span>
+          <span>Quantity: <strong>${quantity}</strong>${quantity > 1 ? ` (${formatPeso(amount / quantity)} each)` : ''}</span>
           <span class="cell-note">Sent ${formatDateTime(submittedAt)}</span>
         </div>
         ${statusBadge(status)}

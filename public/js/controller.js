@@ -174,7 +174,7 @@ const initOnlinePayments = async (fee, canEdit) => {
       return;
     }
 
-    submissionFormView.setChoices(methods, user.name);
+    submissionFormView.setFee({ methods, studentName: user.name, feeAmount: fee.amount, allowQuantity: fee.allowQuantity });
     submissionFormView.addHandlerSubmit((data) => controlSubmitOnline(fee.id, data));
     await model.loadSubmissions(fee.id);
     submissionListView.render(model.getSubmissions());
@@ -270,6 +270,7 @@ const initFeeFormPage = async () => {
     feeFormView.showEditMode(fee);
   }
 
+  feeFormView.enableQuantityToggle();
   feeFormView.addHandlerSubmit((data) => controlSaveFee(feeId, data));
 };
 

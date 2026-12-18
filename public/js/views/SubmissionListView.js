@@ -15,10 +15,10 @@ class SubmissionListView extends View {
     }
 
     const items = this._data
-      .map(({ method, amount, referenceNumber, status, rejectReason, submittedAt }) => `
+      .map(({ method, quantity, amount, referenceNumber, status, rejectReason, submittedAt }) => `
         <li class="submission">
           <div class="submission__main">
-            <span><strong>${formatPeso(amount)}</strong> by ${escapeHTML(method)}</span>
+            <span><strong>${formatPeso(amount)}</strong> by ${escapeHTML(method)}${quantity > 1 ? ` · quantity ${quantity}` : ''}</span>
             <span class="cell-note">Ref. ${escapeHTML(referenceNumber)} · sent ${formatDateTime(submittedAt)}</span>
             ${status === 'Rejected' ? `<p class="submission__reason">Reason: ${escapeHTML(rejectReason)}</p>` : ''}
           </div>
