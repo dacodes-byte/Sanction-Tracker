@@ -14,7 +14,7 @@
 // hiding buttons just keeps the screen honest.
 import * as model from './model.js';
 import { formatPeso } from './format.js';
-import { groupByStudent, summarizeStudent, summarizeCollection } from './logic.js';
+import { groupByStudent, summarizeStudent, summarizeCollection, acceptedMethods, ACCOUNT_FIELDS } from './logic.js';
 
 import feeListView from './views/FeeListView.js';
 import feeDetailView from './views/FeeDetailView.js';
@@ -24,6 +24,10 @@ import paymentFormView from './views/PaymentFormView.js';
 import feeFormView from './views/FeeFormView.js';
 import authView from './views/AuthView.js';
 import navView from './views/NavView.js';
+import accountDetailsView from './views/AccountDetailsView.js';
+import submissionFormView from './views/SubmissionFormView.js';
+import submissionListView from './views/SubmissionListView.js';
+import submissionReviewView from './views/SubmissionReviewView.js';
 
 // ?id=2 in the address bar → '2' (or null when there is none)
 const getIdFromUrl = () => new URLSearchParams(window.location.search).get('id');
@@ -113,6 +117,73 @@ const controlDeleteFee = async (feeId) => {
   }
 };
 
+// ----- Online payments (manual verification) -----
+
+// Member: send "I paid ₱X by GCash, reference Y". It starts as Pending.
+const controlSubmitOnline = async (feeId, data) => {
+  try {
+    const submission = await model.submitOnlinePayment(feeId, data); // 409 if the reference was used
+    submissionListView.render(model.getSubmissions()); // no inputs in the list → full redraw is fine
+    submissionFormView.clearPaymentFields();
+    submissionFormView.renderMessage(
+      `Sent! ${formatPeso(submission.amount)} by ${submission.method} is now Pending until the officer checks it.`,
+    );
+  } catch (error) {
+    submissionFormView.renderError(error.message); // typed values stay in the form
+  }
+};
+
+// Owner: Confirm (→ a recorded payment) or Reject (with a reason)
+const controlReview = async (fee, submissionId, action, data) => {
+  try {
+    if (action === 'confirm') {
+      const { submission } = await model.confirmSubmission(submissionId, data);
+      submissionReviewView.replaceRow(submission);
+      refreshPayments(fee); // the new payment appears in the table and the summary
+    } else {
+      submissionReviewView.replaceRow(await model.rejectSubmission(submissionId, data));
+    }
+  } catch (error) {
+    submissionReviewView.renderRowError(submissionId, error.message);
+  }
+};
+
+const initOnlinePayments = async (fee, canEdit) => {
+  const user = model.getCurrentUser();
+
+  try {
+    // The fee's owner checks submissions; they do not pay their own fee online
+    if (canEdit) {
+      await model.loadSubmissions(fee.id);
+      submissionReviewView.render(model.getSubmissions());
+      submissionReviewView.show();
+      submissionReviewView.addHandlerReview((id, action, data) => controlReview(fee, id, action, data));
+      return;
+    }
+
+    // Everyone else: show where to pay, if the officer filled in any account details
+    const methods = acceptedMethods(fee);
+    if (methods.length === 0) return; // paid in person only → the section stays hidden
+    accountDetailsView.render(methods.map((method) => ({ method, details: fee[ACCOUNT_FIELDS[method]] })));
+    accountDetailsView.showSection();
+
+    if (user?.role !== 'member') {
+      submissionFormView.renderPageMessage(
+        user ? 'Only members can submit online payments.' : 'Log in as a member to submit your online payment.',
+      );
+      return;
+    }
+
+    submissionFormView.setChoices(methods, user.name);
+    submissionFormView.addHandlerSubmit((data) => controlSubmitOnline(fee.id, data));
+    await model.loadSubmissions(fee.id);
+    submissionListView.render(model.getSubmissions());
+  } catch (error) {
+    // e.g. the server is down: say so where the list would be
+    (canEdit ? submissionReviewView : submissionListView).renderError(error.message);
+  }
+};
+
 // The fee cannot be shown: show the message and hide the parts that need a fee
 const showDetailError = (message) => {
   feeDetailView.renderError(message); // no message → the view's default "Fee not found"
@@ -140,8 +211,10 @@ const initDetailPage = async () => {
     return;
   }
 
+  initOnlinePayments(model.getFee(feeId), canEdit); // runs on its own; it catches its own errors
+
   if (!canEdit) {
-    // Members and visitors see status only (CLAUDE.md: "Members see status only")
+    // Members and visitors cannot record payments; they can only submit online ones for checking
     paymentFormView.renderPageMessage(
       model.getCurrentUser()
         ? 'Only the officer who posted this fee can record payments for it.'

@@ -93,6 +93,72 @@
         </form>
       </section>
     </div>
+
+    <!-- Online payments (manual verification). Hidden until the controller knows who is looking:
+         members/visitors see "Pay online", the fee's owner sees "Online payments to check". -->
+    <section class="online-pay" id="online-pay-section" aria-labelledby="online-pay-heading" hidden>
+      <h2 id="online-pay-heading">Pay online</h2>
+      <p class="muted">
+        Send the payment in your GCash, Maya or bank app first. Then enter the reference number here.
+        It counts as paid only after the officer checks it.
+      </p>
+
+      <div class="online-pay__layout">
+        <!-- AccountDetailsView: where to send the money -->
+        <div id="account-details"></div>
+
+        <section class="card form-card" id="submission-form-card" aria-labelledby="submission-heading">
+          <h3 id="submission-heading">Submit your payment</h3>
+          <form id="submission-form" novalidate>
+            <div class="field">
+              <label for="method">Payment method</label>
+              <!-- The options are the methods this fee accepts (filled in by SubmissionFormView) -->
+              <select id="method" name="method" required aria-describedby="method-error"></select>
+              <p class="field-error" id="method-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="subStudentName">Student name</label>
+              <input id="subStudentName" name="studentName" type="text" maxlength="100" required
+                     autocomplete="name" aria-describedby="subStudentName-error">
+              <p class="field-error" id="subStudentName-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="subStudentId">Student ID</label>
+              <span class="hint" id="subStudentId-hint">Format: YYYY-NNNNN, e.g. 2023-01234</span>
+              <input id="subStudentId" name="studentId" type="text" inputmode="numeric" required
+                     placeholder="2023-01234" aria-describedby="subStudentId-hint subStudentId-error">
+              <p class="field-error" id="subStudentId-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="subAmount">Amount sent (₱)</label>
+              <input id="subAmount" name="amount" type="number" min="0.01" step="0.01"
+                     inputmode="decimal" required aria-describedby="subAmount-error">
+              <p class="field-error" id="subAmount-error" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="referenceNumber">Reference number</label>
+              <span class="hint" id="referenceNumber-hint">Shown in your GCash, Maya or bank app after you pay</span>
+              <input id="referenceNumber" name="referenceNumber" type="text" maxlength="40" required
+                     autocomplete="off" aria-describedby="referenceNumber-hint referenceNumber-error">
+              <p class="field-error" id="referenceNumber-error" aria-live="polite"></p>
+            </div>
+
+            <button class="btn btn-primary btn-block" type="submit">Submit payment</button>
+            <p class="form-status" id="submission-status" role="status"></p>
+          </form>
+        </section>
+      </div>
+
+      <!-- SubmissionListView: the member's own submissions and their status -->
+      <div id="my-submissions"></div>
+    </section>
+
+    <!-- SubmissionReviewView: only the fee's owner sees this -->
+    <section class="online-review" id="review-section" aria-labelledby="review-heading" hidden></section>
   </main>
 
   <footer class="site-footer">

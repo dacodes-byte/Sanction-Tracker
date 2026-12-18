@@ -6,3 +6,11 @@ export const categoryTagHTML = (category) => {
   const tagClass = category === 'Sanction' ? 'tag tag--sanction' : 'tag';
   return `<span class="${tagClass}">${escapeHTML(category)}</span>`;
 };
+
+// Status badge, e.g. "✓ Paid". The word is always shown (never color alone).
+// Works for payment statuses (Paid, Partial, Unpaid, Overdue) and online submissions
+// (Pending, Confirmed, Rejected); each has a badge--… class in style.css.
+export const statusBadge = (status) => {
+  const icon = status === 'Paid' || status === 'Confirmed' ? '<span aria-hidden="true">✓</span> ' : '';
+  return `<span class="badge badge--${status.toLowerCase()}">${icon}${escapeHTML(status)}</span>`;
+};

@@ -3,12 +3,7 @@
 // ({ balance, penalty, status }) worked out by logic.js. Delete buttons only when canEdit.
 import View from './View.js';
 import { formatPeso, formatDate, escapeHTML } from '../format.js';
-
-// The word is always shown; color is extra. "Paid" also gets a check icon.
-const statusBadge = (status) => {
-  const icon = status === 'Paid' ? '<span aria-hidden="true">✓</span> ' : '';
-  return `<span class="badge badge--${status.toLowerCase()}">${icon}${status}</span>`;
-};
+import { statusBadge } from './helpers.js';
 
 class PaymentListView extends View {
   _parentElement = document.querySelector('#payment-list-section');

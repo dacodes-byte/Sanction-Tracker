@@ -447,6 +447,11 @@ video {
 .badge--unpaid { background: var(--grey); border-color: var(--stone); }
 .badge--overdue { background: var(--orange); }
 
+/* Online payment submissions: same looks as the payment badges, the word says which */
+.badge--pending { background: var(--silver); border-color: var(--orange); }
+.badge--confirmed { background: var(--grey); border-color: var(--midnight); }
+.badge--rejected { background: var(--orange); }
+
 /* Small second line inside a table cell (student ID, penalty note) */
 .cell-note {
   display: block;
@@ -609,8 +614,70 @@ progress::-moz-progress-bar { background: var(--orange); }
   .stats { grid-template-columns: repeat(4, 1fr); }
 }
 
+/* ---------- Online payments (pay online + officer review) ---------- */
+.online-pay,
+.online-review {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--stone);
+}
+
+.online-pay__layout {
+  display: grid;
+  gap: var(--space-5);
+  margin-block: var(--space-4);
+}
+
+.account-card h3 { margin-top: 0; }
+
+.account-list { margin: 0 0 var(--space-3); }
+
+.account-list__item {
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--stone);
+}
+
+.account-list dt { font-weight: 700; }
+.account-list dd { margin: 0; overflow-wrap: anywhere; } /* long account numbers wrap on phones */
+
+.submission-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One submission: details on the left, badge on the right; the review form goes below */
+.submission {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--grey);
+  border-radius: var(--radius-sm);
+}
+
+.submission__main { display: grid; gap: var(--space-1); min-width: 0; }
+.submission__main > * { overflow-wrap: anywhere; }
+.submission__reason { flex-basis: 100%; margin: 0; }
+
+/* The officer's Confirm / Reject form, under the submission's details */
+.review-form {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.review-form .field { margin: 0; }
+
 /* Laptops and up */
 @media (min-width: 960px) {
+  .online-pay__layout { grid-template-columns: 1fr 1fr; align-items: start; }
+  .review-form { grid-template-columns: 1fr auto 1fr auto; align-items: end; }
+  .review-form .form-status { grid-column: 1 / -1; }
   .hero { padding-block: var(--space-6); }
   .hero-inner { grid-template-columns: 1.1fr 1fr; gap: var(--space-5); }
   .fee-grid { grid-template-columns: repeat(3, 1fr); }

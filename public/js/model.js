@@ -9,13 +9,22 @@
 //   - Activity 6: it also keeps the login. The token is saved in localStorage and sent
 //     with every request; the server decides what the user may do.
 import { API_URL, TOKEN_KEY } from './config.js';
-import { validateFee, validatePayment, validateRegistration, validateLogin } from './logic.js';
+import {
+  validateFee,
+  validatePayment,
+  validateRegistration,
+  validateLogin,
+  validateSubmission,
+  validateConfirmation,
+  validateRejection,
+} from './logic.js';
 
 // What the page currently knows. NOT exported: other files use the functions below.
 const state = {
   fees: [],
   payments: [],
   user: null, // the logged-in user { id, name, email, role, orgName }, or null
+  submissions: [], // online payments for the open fee (owner: all of them; member: their own)
 };
 
 // ---------- Login token ----------
@@ -179,4 +188,49 @@ export const addPayment = async (feeId, data) => {
 export const deletePayment = async (id) => {
   await request(`/payments/${encodeURIComponent(id)}`, { method: 'DELETE' });
   state.payments = state.payments.filter((payment) => !sameId(payment.id, id));
+};
+
+// ---------- Online payment submissions ----------
+// A submission is what a member SAYS they paid by GCash, Maya or bank. It is not a payment
+// until the fee's owner confirms it (then the server records a normal payment).
+
+// Needs a login: the owner gets every submission, anyone else only their own
+export const loadSubmissions = async (feeId) => {
+  state.submissions = state.user ? await request(`/fees/${encodeURIComponent(feeId)}/submissions`) : [];
+};
+
+export const getSubmissions = () => state.submissions;
+
+const replaceSubmission = (submission) => {
+  state.submissions = state.submissions.map((old) => (sameId(old.id, submission.id) ? submission : old));
+};
+
+// 409 if the reference number was already submitted — the server's message is shown
+export const submitOnlinePayment = async (feeId, data) => {
+  const submission = await request(`/fees/${encodeURIComponent(feeId)}/submissions`, {
+    method: 'POST',
+    body: JSON.stringify(validateSubmission(data)),
+  });
+  state.submissions = [submission, ...state.submissions];
+  return submission;
+};
+
+// Confirm: the server answers with the updated submission AND the new payment
+export const confirmSubmission = async (id, data) => {
+  const { submission, payment } = await request(`/submissions/${encodeURIComponent(id)}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(validateConfirmation(data)),
+  });
+  replaceSubmission(submission);
+  state.payments = [...state.payments, payment];
+  return { submission, payment };
+};
+
+export const rejectSubmission = async (id, data) => {
+  const submission = await request(`/submissions/${encodeURIComponent(id)}/reject`, {
+    method: 'POST',
+    body: JSON.stringify(validateRejection(data)),
+  });
+  replaceSubmission(submission);
+  return submission;
 };

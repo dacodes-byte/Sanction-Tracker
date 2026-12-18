@@ -25,7 +25,8 @@ class FeeFormView extends FormView {
     this._parentElement.querySelector('#form-heading').textContent = 'Edit fee';
     this._form.querySelector('#submit-button').textContent = 'Save changes';
 
-    const fields = ['title', 'description', 'category', 'amount', 'dueDate', 'penaltyPerDay', 'penaltyCap'];
+    const fields = ['title', 'description', 'category', 'amount', 'dueDate', 'penaltyPerDay', 'penaltyCap',
+      'gcashAccount', 'mayaAccount', 'bankAccount'];
     fields.forEach((name) => {
       this._form.elements[name].value = fee[name];
     });

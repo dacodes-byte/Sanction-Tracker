@@ -82,6 +82,10 @@ export default class View {
     this._parentElement.hidden = true;
   }
 
+  show() {
+    this._parentElement.hidden = false;
+  }
+
   _clear() {
     this._parentElement.innerHTML = '';
   }
