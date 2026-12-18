@@ -1,9 +1,10 @@
 // FeeListView.js — the fee cards on the home page.
 // Data from the controller: { fees, canPost }. Each fee has paidCount and studentCount added;
 // canPost (officers only) shows the "Post the first fee" button when the list is empty.
+// Each fee also has dueStatus ("Open" | "Due soon" | "Past due") and daysLeft from logic.js.
 import View from './View.js';
-import { formatPeso, formatDate, escapeHTML } from '../format.js';
-import { categoryTagHTML } from './helpers.js';
+import { formatPeso, formatDate, formatRelativeDays, escapeHTML } from '../format.js';
+import { categoryTagHTML, statusBadge } from './helpers.js';
 
 class FeeListView extends View {
   _parentElement = document.querySelector('#fee-list');
@@ -30,16 +31,23 @@ class FeeListView extends View {
 
   // escapeHTML on everything a user typed (title; category inside categoryTagHTML).
   // Numbers and dates are formatted by us.
-  _generateCard({ id, title, category, amount, dueDate, paidCount, studentCount }) {
+  _generateCard({ id, title, category, amount, dueDate, paidCount, studentCount, dueStatus, daysLeft }) {
     const paidText = studentCount === 0 ? 'None yet' : `${paidCount} of ${studentCount}`;
 
     return `
       <li class="card fee-card">
-        ${categoryTagHTML(category)}
+        <div class="fee-card__top">
+          ${categoryTagHTML(category)}
+          ${statusBadge(dueStatus)}
+        </div>
         <h3 class="fee-card__title"><a href="fee.html?id=${encodeURIComponent(id)}">${escapeHTML(title)}</a></h3>
         <p class="amount">${formatPeso(amount)}</p>
         <dl class="meta">
-          <div><dt>Due</dt><dd><time datetime="${escapeHTML(dueDate)}">${formatDate(dueDate)}</time></dd></div>
+          <div>
+            <dt>Due</dt>
+            <dd><time datetime="${escapeHTML(dueDate)}">${formatDate(dueDate)}</time>
+              <span class="fee-card__when">${formatRelativeDays(daysLeft)}</span></dd>
+          </div>
           <div><dt>Fully paid</dt><dd>${paidText}</dd></div>
         </dl>
       </li>`;

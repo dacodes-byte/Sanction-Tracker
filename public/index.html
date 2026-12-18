@@ -34,14 +34,17 @@
       <div class="container hero-inner">
         <div>
           <p class="eyebrow">For DOrSU student organizations</p>
-          <h1 id="hero-heading">Dues and sanctions, tracked in one place.</h1>
+          <h1 id="hero-heading">Know who has paid, without the paper list.</h1>
           <p class="lead">
-            Post fees, record payments with OR numbers, and let members check their own balance.
-            No more “nagbayad na ako!” debates in the GC.
+            Officers post dues and sanctions, students pay in person or by GCash, Maya or bank,
+            and everyone can see who has paid.
           </p>
-          <!-- Visitors and members: jump to the list. HeroView (controller.js) shows "Post a new fee" to officers. -->
-          <div id="hero-actions">
-            <a class="btn btn-primary" href="#fees">View my dues</a>
+          <!-- Visitor buttons. HeroView (controller.js) changes them once it knows who is logged in:
+               officers get "Post a new fee", members get "View my dues". -->
+          <div class="hero-actions" id="hero-actions">
+            <a class="btn btn-primary" href="login.html">Log in</a>
+            <a class="btn btn-on-dark" href="register.html">Create account</a>
+            <a class="hero-link" href="#fees">Just checking? See current dues</a>
           </div>
         </div>
         <figure class="hero-media">
@@ -51,6 +54,32 @@
         </figure>
       </div>
     </section>
+
+    <!-- For first-time visitors. HowItWorksView hides it once someone is logged in. -->
+    <section class="container section" id="how-it-works" aria-labelledby="how-heading">
+      <h2 id="how-heading">How it works</h2>
+      <!-- role="list": some screen readers drop list semantics when list-style is none -->
+      <ol class="steps" role="list">
+        <li class="step">
+          <span class="step__number" aria-hidden="true">1</span>
+          <h3><span class="visually-hidden">Step 1: </span>An officer posts a fee</h3>
+          <p>Membership dues, event fees, uniforms or sanctions, each with an amount and a due date.</p>
+        </li>
+        <li class="step">
+          <span class="step__number" aria-hidden="true">2</span>
+          <h3><span class="visually-hidden">Step 2: </span>Students pay</h3>
+          <p>In person, or by GCash, Maya or bank transfer. Online payers send their reference number here.</p>
+        </li>
+        <li class="step">
+          <span class="step__number" aria-hidden="true">3</span>
+          <h3><span class="visually-hidden">Step 3: </span>The officer confirms</h3>
+          <p>Every payment is checked and saved with an OR number, so anyone can look up who has paid.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Summary cards for logged-in users (HomeSummaryView). Hidden for visitors. -->
+    <section class="container section section--tight" id="home-summary" aria-labelledby="summary-heading" hidden></section>
 
     <section class="container section" id="fees" aria-labelledby="fees-heading">
       <div class="section-head">
@@ -63,7 +92,7 @@
     </section>
 
     <section class="container section" aria-labelledby="guide-heading">
-      <h2 id="guide-heading">How it works (1-minute guide)</h2>
+      <h2 id="guide-heading">Watch the 1-minute guide</h2>
       <p class="muted">Watch how officers post a fee and record a payment. Captions are available.</p>
       <div class="video-wrap">
         <video controls preload="metadata" poster="media/guide-poster.svg" width="960" height="540">

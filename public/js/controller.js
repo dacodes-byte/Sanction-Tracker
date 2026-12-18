@@ -14,7 +14,10 @@
 // hiding buttons just keeps the screen honest.
 import * as model from './model.js';
 import { formatPeso } from './format.js';
-import { groupByStudent, summarizeStudent, summarizeCollection, acceptedMethods, ACCOUNT_FIELDS } from './logic.js';
+import {
+  groupByStudent, summarizeStudent, summarizeCollection, acceptedMethods, ACCOUNT_FIELDS,
+  getFeeDueStatus, daysUntilDue, summarizeFees,
+} from './logic.js';
 
 import feeListView from './views/FeeListView.js';
 import feeDetailView from './views/FeeDetailView.js';
@@ -25,6 +28,8 @@ import feeFormView from './views/FeeFormView.js';
 import authView from './views/AuthView.js';
 import navView from './views/NavView.js';
 import heroView from './views/HeroView.js';
+import howItWorksView from './views/HowItWorksView.js';
+import homeSummaryView from './views/HomeSummaryView.js';
 import accountDetailsView from './views/AccountDetailsView.js';
 import submissionFormView from './views/SubmissionFormView.js';
 import submissionListView from './views/SubmissionListView.js';
@@ -44,8 +49,24 @@ const controlFeeList = async () => {
     // Give each fee its "x of y fully paid" numbers (logic.js may throw on bad data)
     const fees = model.getFees().map((fee) => {
       const { paidCount, studentCount } = summarizeCollection(fee, model.getPaymentsForFee(fee.id), today);
-      return { ...fee, paidCount, studentCount };
+      // Due status badge and "in 3 days" for the card
+      return {
+        ...fee, paidCount, studentCount,
+        dueStatus: getFeeDueStatus(fee.dueDate, today),
+        daysLeft: daysUntilDue(fee.dueDate, today),
+      };
     });
+
+    // Summary cards: only for logged-in users
+    const user = model.getCurrentUser();
+    if (user) {
+      homeSummaryView.render({
+        name: user.name,
+        isOfficer: user.role === 'officer',
+        ...summarizeFees(fees, today, user.id),
+      });
+      homeSummaryView.show();
+    }
 
     // Only officers get the "Post the first fee" button when there are no fees
     feeListView.render({ fees, canPost: model.getCurrentUser()?.role === 'officer' });
@@ -306,7 +327,9 @@ const init = async () => {
 
   const { page } = document.body.dataset;
   if (page === 'list') {
-    heroView.render(model.getCurrentUser()); // "Post a new fee" for officers, "View my dues" for others
+    const user = model.getCurrentUser();
+    heroView.render(user); // visitor: Log in / Create account; member: View my dues; officer: Post a new fee
+    if (user) howItWorksView.hide(); // the steps are for first-time visitors
     controlFeeList();
   }
   if (page === 'detail') initDetailPage();
