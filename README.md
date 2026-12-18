@@ -16,30 +16,75 @@ A web system for DOrSU student organizations to post dues and sanctions, record 
 
 You need **Node.js 22.9 or newer** (`node --version`).
 
-```bash
-npm install     # first time only: downloads Express
-npm start       # starts the server
-```
+1. Install the packages (first time only):
 
-Then open **http://localhost:3000**. The same server sends the pages and answers the API at `/api`.
+   ```bash
+   npm install
+   ```
 
-- `npm run dev` does the same, but restarts the server automatically when you save a file.
-- To use another port, copy `.env.example` to `.env` and change `PORT`.
-- Data is kept **in memory** for now (Activity 5): restarting the server resets it to the sample data.
-  A SQLite database is added in Activity 6.
-- Live Server no longer works: the pages need the API, so always use `npm start`.
+2. Create your `.env` file (first time only). Copy `.env.example` to `.env`, then replace
+   `JWT_SECRET` with a long random value. This command prints one:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   `.env` holds secrets, so it is in `.gitignore` and is **never committed**. The server will not
+   start without `JWT_SECRET`.
+
+3. Fill the database with sample data. Run this the first time, and whenever you want to reset the data:
+
+   ```bash
+   npm run seed
+   ```
+
+   **Warning:** this deletes everything in the database and starts again from the sample data.
+
+4. Start the server:
+
+   ```bash
+   npm start
+   ```
+
+   Then open **http://localhost:3000**. The same server sends the pages and answers the API at `/api`.
+
+### Demo accounts (created by `npm run seed`)
+
+| Role | Email | Password | Can do |
+|---|---|---|---|
+| Officer | `officer@sanction.test` | `officer123` | Owns all the sample fees: can edit them, delete them and record payments |
+| Member | `member@sanction.test` | `member123` | Can view fees and payment status only |
+
+You can also make new accounts on the **Register** page. An officer can only change the fees that
+they posted themselves.
+
+### Notes
+
+- The data is stored in a **SQLite** file (`data/sanction-tracker.db`; change it with `DB_FILE` in `.env`).
+  It stays after a restart. The `data/` folder is not committed.
+- Passwords are stored only as **bcrypt** hashes. Logging in returns a **JWT** that expires after
+  `JWT_EXPIRES_IN` (default 1 day).
+- `npm run dev` does the same as `npm start`, but restarts the server automatically when you save a file.
+- Live Server does not work: the pages need the API, so always use `npm start`.
 
 ## API
 
-| Method | Endpoint | Success | Errors |
-|---|---|---|---|
-| GET | `/api/fees?search=&category=&page=&limit=` | 200 | 400 |
-| GET | `/api/fees/:id` (includes payments) | 200 | 400, 404 |
-| POST | `/api/fees` | 201 | 400 |
-| PUT | `/api/fees/:id` | 200 | 400, 404 |
-| DELETE | `/api/fees/:id` (also deletes its payments) | 204 | 400, 404 |
-| POST | `/api/fees/:id/payments` | 201 | 400, 404, 409 (OR number already used) |
-| DELETE | `/api/payments/:id` | 204 | 400, 404 |
+| Method | Endpoint | Login needed | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/fees?search=&category=&page=&limit=` | No | 200 | 400 |
+| GET | `/api/fees/:id` (includes payments) | No | 200 | 400, 404 |
+| POST | `/api/fees` | Officer | 201 | 400, 401, 403 |
+| PUT | `/api/fees/:id` | Owner | 200 | 400, 401, 403, 404 |
+| DELETE | `/api/fees/:id` (also deletes its payments) | Owner | 204 | 400, 401, 403, 404 |
+| POST | `/api/fees/:id/payments` | Owner of the fee | 201 | 400, 401, 403, 404, 409 (OR number already used) |
+| DELETE | `/api/payments/:id` | Owner of the fee | 204 | 400, 401, 403, 404 |
+| POST | `/api/auth/register` | No | 201 | 400, 409 (email already used) |
+| POST | `/api/auth/login` | No | 200 | 400, 401 |
+| GET | `/api/auth/me` | Yes | 200 | 401 |
+
+To send the login, put the token from `register` or `login` in a header: `Authorization: Bearer <token>`.
+**401** means you are not logged in, or the token is wrong or expired. **403** means you are logged in
+but may not do this: you are a member, or the fee belongs to another officer.
 
 Errors always come back as `{ "error": "message" }`.
 Every request, including the failure cases, is in [`requests.http`](requests.http)

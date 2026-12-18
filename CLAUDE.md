@@ -15,9 +15,9 @@ simple, readable and commented where the logic is not obvious. Prefer clarity ov
 - Front end: **HTML, CSS, vanilla JavaScript only** (ES modules, `type="module"`). No React, no jQuery, no bundler.
   A CSS framework is NOT used; write plain CSS.
 - Server (from Activity 5): Node.js + Express with **ES modules** (`"type": "module"` in package.json).
-- Database (Activity 6): **SQLite** (a single database file, no cloud account). Prefer Node's built-in
-  `node:sqlite` module (nothing to install); use `better-sqlite3` only if `node:sqlite` does not work.
-  Always use parameterized queries (`?` placeholders), never string-built SQL. Auth: bcrypt + JWT.
+- Database (Activity 6): **SQLite** (a single database file, no cloud account) through **better-sqlite3**
+  (team choice at Activity 6). Always use parameterized queries (`?` / `@name` placeholders), never
+  string-built SQL. Auth: bcrypt + JWT; secrets (`JWT_SECRET`) only in `.env`.
   (Changed from MongoDB Atlas + Mongoose by team decision at Activity 5.)
 - Build **in activity order** (1 → 6). Do NOT add features from a later activity early.
   Each activity ends with a commit and a Git tag (`activity-1` … `activity-6`) — only when the user says so.
@@ -42,9 +42,11 @@ Only the officer who created a fee may change it or its payments → otherwise *
   amountPaid (> 0), paidDate, orNumber, recordedBy → users
 Relationship: one officer has many fees; one fee has many payments.
 In SQLite these are tables. Ids are `INTEGER PRIMARY KEY` (whole numbers — the A5 API already uses them).
-"→" means a foreign key, e.g. `payments.feeId REFERENCES fees(id) ON DELETE CASCADE`
-(turn on `PRAGMA foreign_keys = ON`). orNumber is UNIQUE (case-insensitive: `COLLATE NOCASE`).
-The JSON the API sends keeps the same camelCase field names as today, so the front end does not change.
+Columns are snake_case (`password_hash`, `due_date`, `or_number`…). "→" means a foreign key:
+`fees.owner REFERENCES users(id)` and `payments.fee_id REFERENCES fees(id) ON DELETE CASCADE`
+(`PRAGMA foreign_keys = ON`). or_number is UNIQUE (case-insensitive: `COLLATE NOCASE`).
+`server/store.js` turns rows into the same camelCase JSON as before (plus `ownerId`, `ownerName`),
+so the front end barely changes.
 
 In Activities 1–4 there is no server: data lives in `model.js` state, seeded from sample data and saved to localStorage.
 In Activity 5 the data lives in server memory (`server/store.js`, seeded from `server/sampleData.js`).
