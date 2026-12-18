@@ -24,23 +24,31 @@ simple, readable and commented where the logic is not obvious. Prefer clarity ov
 - Never commit `.env`. Commit `.env.example` instead.
 - Money is always Philippine peso, formatted with `Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })`.
 - Dates are formatted with `Intl.DateTimeFormat('en-PH', ...)`.
-- The system only **records** payments. No online payment, no GCash integration.
-- Privacy (RA 10173): store only student name, student ID and payment data. Members see status only.
+- The system only **records** payments. No real payment API, no GCash/Maya/bank integration, no money
+  through the app. (Team decision after A6: members may *submit* an online payment's method, amount and
+  reference number; it stays **Pending** until the fee's owner checks it by hand and confirms or rejects it.)
+- Privacy (RA 10173): store only student name, student ID and payment data. Members see payment status
+  and only their OWN online submissions, never other students' reference numbers.
 
 ## Users and roles
 | Role | Can do |
 |---|---|
-| Officer | Create / edit / delete their own fees, record and delete payments on their own fees |
-| Member | Browse fees, search by name or student ID to see payment status and balance |
-Only the officer who created a fee may change it or its payments → otherwise **403**.
+| Officer | Create / edit / delete their own fees, record and delete payments on their own fees, confirm or reject online submissions on their own fees |
+| Member | Browse fees, search by name or student ID to see payment status and balance; submit online payments (GCash, Maya, Bank transfer) for checking |
+Only the officer who created a fee may change it, its payments or its submissions → otherwise **403**.
+Only members submit online payments (officers → **403**).
 
 ## Data (final shape, Activity 6)
 - **users**: name, email (required, unique), passwordHash (required), role (`officer` | `member`), orgName
 - **fees**: title, description, category (`Membership Due` | `Event Fee` | `Uniform` | `Sanction` | `Other`),
-  amount (> 0), dueDate, penaltyPerDay (default 0), penaltyCap (default 0 = no cap), owner → users
+  amount (> 0), dueDate, penaltyPerDay (default 0), penaltyCap (default 0 = no cap),
+  gcashAccount / mayaAccount / bankAccount (optional text; empty = method not accepted), owner → users
 - **payments**: fee → fees, studentName, studentId (format `YYYY-NNNNN`, e.g. `2023-01234`),
   amountPaid (> 0), paidDate, orNumber, recordedBy → users
-Relationship: one officer has many fees; one fee has many payments.
+- **payment_submissions** (online, manual verification): fee → fees, submittedBy → users, studentName, studentId,
+  method (`GCash` | `Maya` | `Bank transfer`), amount (> 0), referenceNumber (unique among non-rejected,
+  case-insensitive), status (`Pending` | `Confirmed` | `Rejected`), rejectReason, payment → payments (set on Confirm)
+Relationship: one officer has many fees; one fee has many payments and many submissions.
 In SQLite these are tables. Ids are `INTEGER PRIMARY KEY` (whole numbers — the A5 API already uses them).
 Columns are snake_case (`password_hash`, `due_date`, `or_number`…). "→" means a foreign key:
 `fees.owner REFERENCES users(id)` and `payments.fee_id REFERENCES fees(id) ON DELETE CASCADE`
@@ -58,6 +66,9 @@ Activity 6 replaces `store.js` with SQLite, keeping the same async function name
 - `getPaymentStatus(amountDue, totalPaid, dueDate, today)` → `"Paid" | "Partial" | "Unpaid" | "Overdue"`
 - `summarizeCollection(fee, payments)` → `{ collected, percent, paidCount }`
 - `validateFee(data)` / `validatePayment(data)` → cleaned data
+- `validateSubmission(data)` → `{ studentName, studentId, method, amount, referenceNumber }` (reference required,
+  amount > 0, method in `PAYMENT_METHODS`); `validateConfirmation` (OR number) / `validateRejection` (reason);
+  `acceptedMethods(fee)` → the methods whose account details are filled in
 Every function validates its inputs and **throws an Error with a clear message** for invalid values.
 The UI calls them inside `try/catch` and shows the message to the user.
 Formatting helpers (`formatPeso`, `formatDate`) live in `public/js/format.js`.
@@ -108,6 +119,10 @@ Multi-page app: each HTML page has `<body data-page="list|detail|form|login|regi
 | DELETE | /api/fees/:id | Owner | 204 | 401, 403, 404 |
 | POST | /api/fees/:id/payments | Owner | 201 | 400, 401, 403, 404 |
 | DELETE | /api/payments/:id | Owner | 204 | 401, 403, 404 |
+| GET | /api/fees/:id/submissions | Yes (owner: all; others: their own) | 200 | 400, 401, 404 |
+| POST | /api/fees/:id/submissions | Member | 201 | 400, 401, 403, 404, 409 (reference used) |
+| POST | /api/submissions/:id/confirm | Owner of the fee | 200 | 400, 401, 403, 404, 409 (already reviewed / OR used) |
+| POST | /api/submissions/:id/reject | Owner of the fee | 200 | 400, 401, 403, 404, 409 (already reviewed) |
 | POST | /api/auth/register | No | 201 | 400, 409 |
 | POST | /api/auth/login | No | 200 | 400, 401 |
 | GET | /api/auth/me | Yes | 200 | 401 |
