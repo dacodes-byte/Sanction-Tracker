@@ -41,6 +41,7 @@ export const fees = [
     dueDate: '2027-01-15',
     penaltyPerDay: 0,
     penaltyCap: 0,
+    allowQuantity: true, // a student may buy more than one shirt
     // Made-up account details (not real accounts)
     gcashAccount: '0900 000 0001 (Carlo Reyes)',
     mayaAccount: '0900 000 0002 (Carlo Reyes)',
@@ -101,7 +102,7 @@ export const payments = [
 // Online payment submissions from the sample member (user 2). They are claims, not money:
 // the officer checks the account, then confirms or rejects. Reference numbers are made up.
 export const submissions = [
-  { id: 1, feeId: 3, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'GCash', amount: 450, referenceNumber: '9011 2233 4455', status: 'Pending', rejectReason: '' },
+  { id: 1, feeId: 3, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'GCash', quantity: 2, amount: 900, referenceNumber: '9011 2233 4455', status: 'Pending', rejectReason: '' },
   { id: 2, feeId: 6, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'Maya', amount: 100, referenceNumber: 'MAYA-55102', status: 'Pending', rejectReason: '' },
   { id: 3, feeId: 5, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-1234', method: 'GCash', amount: 10, referenceNumber: '9011 0000 1111', status: 'Rejected', rejectReason: 'The amount is ₱10.00 but the sanction is ₱20.00. Please send the rest and submit again.' },
 ];

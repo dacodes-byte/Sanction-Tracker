@@ -50,7 +50,8 @@ export const createSubmission = async (req, res, next) => {
     const fee = await store.findFee(parseId(req.params.id, 'Fee id'));
     if (!fee) throw httpError(404, 'Fee not found.');
 
-    const data = validateOr400(validateSubmission, req.body);
+    // The fee is needed to check the amount: it must be exactly fee amount × quantity (else 400)
+    const data = validateOr400((body) => validateSubmission(body, fee), req.body);
     if (!acceptedMethods(fee).includes(data.method)) {
       throw httpError(400, `This fee does not accept ${data.method}. Choose another method.`);
     }

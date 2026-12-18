@@ -29,6 +29,7 @@ const toFee = (row) =>
     gcashAccount: row.gcash_account,
     mayaAccount: row.maya_account,
     bankAccount: row.bank_account,
+    allowQuantity: row.allow_quantity === 1, // SQLite has no true/false: it stores 1 or 0
     ownerId: row.owner,
     ownerName: row.owner_name, // from the JOIN with users
   };
@@ -53,6 +54,7 @@ const toSubmission = (row) =>
     studentName: row.student_name,
     studentId: row.student_id,
     method: row.method,
+    quantity: row.quantity,
     amount: row.amount,
     referenceNumber: row.reference_number,
     status: row.status,
@@ -120,11 +122,12 @@ export const createFee = async (data, ownerId) => {
   const { lastInsertRowid } = db
     .prepare(
       `INSERT INTO fees (title, description, category, amount, due_date, penalty_per_day, penalty_cap,
-                         gcash_account, maya_account, bank_account, owner)
+                         gcash_account, maya_account, bank_account, allow_quantity, owner)
        VALUES (@title, @description, @category, @amount, @dueDate, @penaltyPerDay, @penaltyCap,
-               @gcashAccount, @mayaAccount, @bankAccount, @ownerId)`,
+               @gcashAccount, @mayaAccount, @bankAccount, @allowQuantity, @ownerId)`,
     )
-    .run({ ...data, ownerId });
+    // better-sqlite3 cannot store true/false, so the boolean becomes 1 or 0
+    .run({ ...data, allowQuantity: data.allowQuantity ? 1 : 0, ownerId });
   return findFee(Number(lastInsertRowid));
 };
 
@@ -134,10 +137,11 @@ export const updateFee = async (id, data) => {
     .prepare(
       `UPDATE fees SET title = @title, description = @description, category = @category,
          amount = @amount, due_date = @dueDate, penalty_per_day = @penaltyPerDay, penalty_cap = @penaltyCap,
-         gcash_account = @gcashAccount, maya_account = @mayaAccount, bank_account = @bankAccount
+         gcash_account = @gcashAccount, maya_account = @mayaAccount, bank_account = @bankAccount,
+         allow_quantity = @allowQuantity
        WHERE id = @id`,
     )
-    .run({ ...data, id });
+    .run({ ...data, allowQuantity: data.allowQuantity ? 1 : 0, id });
   return changes === 0 ? null : findFee(id);
 };
 
@@ -196,8 +200,8 @@ export const findActiveSubmissionByReference = async (referenceNumber) =>
 export const createSubmission = async (feeId, data, submittedBy) => {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO payment_submissions (fee_id, submitted_by, student_name, student_id, method, amount, reference_number)
-       VALUES (@feeId, @submittedBy, @studentName, @studentId, @method, @amount, @referenceNumber)`,
+      `INSERT INTO payment_submissions (fee_id, submitted_by, student_name, student_id, method, quantity, amount, reference_number)
+       VALUES (@feeId, @submittedBy, @studentName, @studentId, @method, @quantity, @amount, @referenceNumber)`,
     )
     .run({ ...data, feeId, submittedBy });
   return findSubmission(Number(lastInsertRowid));

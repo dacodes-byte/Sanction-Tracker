@@ -48,6 +48,7 @@ db.exec(`
     gcash_account   TEXT    NOT NULL DEFAULT '',
     maya_account    TEXT    NOT NULL DEFAULT '',
     bank_account    TEXT    NOT NULL DEFAULT '',
+    allow_quantity  INTEGER NOT NULL DEFAULT 0 CHECK (allow_quantity IN (0, 1)), -- 1 = students may buy more than one
     owner           INTEGER NOT NULL REFERENCES users(id),
     created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
   );
@@ -73,7 +74,8 @@ db.exec(`
     student_name     TEXT    NOT NULL,
     student_id       TEXT    NOT NULL,
     method           TEXT    NOT NULL CHECK (method IN (${sqlList(PAYMENT_METHODS)})),
-    amount           REAL    NOT NULL CHECK (amount > 0),
+    quantity         INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+    amount           REAL    NOT NULL CHECK (amount > 0),     -- fee amount × quantity
     reference_number TEXT    NOT NULL COLLATE NOCASE,
     status           TEXT    NOT NULL DEFAULT 'Pending' CHECK (status IN (${sqlList(SUBMISSION_STATUSES)})),
     reject_reason    TEXT    NOT NULL DEFAULT '',
@@ -106,11 +108,15 @@ const OLD_ID = "'[0-9][0-9][0-9][0-9]-0[0-9][0-9][0-9][0-9]'";
   );
 });
 
-// A database file made BEFORE online payments has a fees table without the account columns,
-// and CREATE TABLE IF NOT EXISTS does not change a table that exists. Add what is missing.
-const feeColumns = db.pragma('table_info(fees)').map((column) => column.name);
-['gcash_account', 'maya_account', 'bank_account'].forEach((column) => {
-  if (!feeColumns.includes(column)) {
-    db.exec(`ALTER TABLE fees ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`); // our own fixed names
-  }
-});
+// An older database file can miss columns added later (online payments, quantity), and
+// CREATE TABLE IF NOT EXISTS does not change a table that already exists. Add what is missing.
+// Table, column and definition are our own fixed text below, never user input.
+const addColumnIfMissing = (table, column, definition) => {
+  const columns = db.pragma(`table_info(${table})`).map(({ name }) => name);
+  if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+};
+addColumnIfMissing('fees', 'gcash_account', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('fees', 'maya_account', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('fees', 'bank_account', "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('fees', 'allow_quantity', 'INTEGER NOT NULL DEFAULT 0 CHECK (allow_quantity IN (0, 1))');
+addColumnIfMissing('payment_submissions', 'quantity', 'INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1)');

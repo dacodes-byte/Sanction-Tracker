@@ -19,9 +19,9 @@ const insertUser = db.prepare(
 );
 const insertFee = db.prepare(
   `INSERT INTO fees (id, title, description, category, amount, due_date, penalty_per_day, penalty_cap,
-                     gcash_account, maya_account, bank_account, owner)
+                     gcash_account, maya_account, bank_account, allow_quantity, owner)
    VALUES (@id, @title, @description, @category, @amount, @dueDate, @penaltyPerDay, @penaltyCap,
-           @gcashAccount, @mayaAccount, @bankAccount, @owner)`,
+           @gcashAccount, @mayaAccount, @bankAccount, @allowQuantity, @owner)`,
 );
 const insertPayment = db.prepare(
   `INSERT INTO payments (id, fee_id, student_name, student_id, amount_paid, paid_date, or_number, recorded_by)
@@ -29,9 +29,9 @@ const insertPayment = db.prepare(
 );
 
 const insertSubmission = db.prepare(
-  `INSERT INTO payment_submissions (id, fee_id, submitted_by, student_name, student_id, method, amount,
+  `INSERT INTO payment_submissions (id, fee_id, submitted_by, student_name, student_id, method, quantity, amount,
                                     reference_number, status, reject_reason, reviewed_by, reviewed_at)
-   VALUES (@id, @feeId, @submittedBy, @studentName, @studentId, @method, @amount,
+   VALUES (@id, @feeId, @submittedBy, @studentName, @studentId, @method, @quantity, @amount,
            @referenceNumber, @status, @rejectReason, @reviewedBy, @reviewedAt)`,
 );
 
@@ -42,15 +42,24 @@ const seed = db.transaction(() => {
 
   // Each @name in the SQL takes the value with the same name from the object
   usersWithHashes.forEach((user) => insertUser.run(user));
-  // Fees without account details get '' (= that fee does not take online payments)
+  // Fees without account details get '' (= that fee does not take online payments).
+  // allowQuantity true/false becomes 1/0, because SQLite has no booleans.
   fees.forEach((fee) =>
-    insertFee.run({ gcashAccount: '', mayaAccount: '', bankAccount: '', ...fee, owner: OFFICER_ID }),
+    insertFee.run({
+      gcashAccount: '',
+      mayaAccount: '',
+      bankAccount: '',
+      ...fee,
+      allowQuantity: fee.allowQuantity ? 1 : 0,
+      owner: OFFICER_ID,
+    }),
   );
   payments.forEach((payment) => insertPayment.run({ ...payment, recordedBy: OFFICER_ID }));
   // A rejected sample was reviewed by the officer; pending ones were not reviewed yet
   submissions.forEach((submission) => {
     const reviewed = submission.status !== 'Pending';
     insertSubmission.run({
+      quantity: 1,
       ...submission,
       reviewedBy: reviewed ? OFFICER_ID : null,
       reviewedAt: reviewed ? '2026-12-15 09:00:00' : null,
