@@ -1,7 +1,15 @@
-// sampleData.js — the data the server starts with.
-// Activity 5 keeps data in memory, so every server restart begins from this again.
-// Ids are whole numbers, like the ids SQLite will create in Activity 6.
-// Names and student IDs below are made up (no real student data — RA 10173).
+// sampleData.js — sample accounts, fees and payments for `npm run seed` (server/seed.js).
+// Names, emails and student IDs below are made up (no real student data — RA 10173).
+// The .test email domain is reserved for testing, so these can never be real addresses.
+
+// Passwords are written here ONLY because these are demo accounts; seed.js stores
+// bcrypt hashes in the database, never these plain passwords.
+export const users = [
+  { id: 1, name: 'Carlo Reyes', email: 'officer@sanction.test', password: 'officer123', role: 'officer', orgName: 'BSIT Student Society' },
+  { id: 2, name: 'Andrea Mae Villanueva', email: 'member@sanction.test', password: 'member123', role: 'member', orgName: 'BSIT Student Society' },
+];
+
+// Every sample fee is owned by the officer (user 1); payments are recorded by them too.
 
 export const fees = [
   {
