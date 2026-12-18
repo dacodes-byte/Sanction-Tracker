@@ -163,7 +163,8 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
   "amount": 280,
   "dueDate": "2027-02-15",
   "penaltyPerDay": 5,
-  "penaltyCap": 30
+  "penaltyCap": 30,
+  "gcashAccount": "0900 000 0001 (Carlo Reyes)"
 }
 
 ### 401 — not logged in
@@ -270,7 +271,8 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
   "amount": 300,
   "dueDate": "2027-02-15",
   "penaltyPerDay": 5,
-  "penaltyCap": 30
+  "penaltyCap": 30,
+  "gcashAccount": "0900 000 0001 (Carlo Reyes)"
 }
 
 ### 400 — category not allowed
@@ -380,6 +382,254 @@ Authorization: Bearer {{loginOfficer.response.body.$.token}}
 }
 
 ############################################################
+# Online payments (manual verification — no money moves through the app)
+#   POST /api/fees/:id/submissions      member submits → "Pending"
+#   GET  /api/fees/:id/submissions      owner: all; anyone else: only their own
+#   POST /api/submissions/:id/confirm   owner, with the OR number → becomes a payment
+#   POST /api/submissions/:id/reject    owner, with a reason
+# The fee created above accepts GCash only (see its "gcashAccount").
+############################################################
+
+### 201 — a member submits a GCash payment (status "Pending")
+# @name submitOnline
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1001"
+}
+
+### 401 — not logged in
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 403 — officers do not submit online payments
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 400 — reference number is required
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "  "
+}
+
+### 400 — amount must be greater than 0
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 0,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 400 — method must be GCash, Maya or Bank transfer
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "PayPal",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 400 — this fee has no Maya account, so it does not accept Maya
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "Maya",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 409 — reference number already submitted (same number, different case)
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "gc-ref-1001"
+}
+
+### 404 — fee does not exist
+POST {{baseUrl}}/fees/999/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1009"
+}
+
+### 200 — the owner sees every submission for the fee
+GET {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+### 200 — a member sees only their own submissions
+GET {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+### 401 — not logged in
+GET {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+
+### 403 — a member cannot confirm
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{ "orNumber": "OR-1050" }
+
+### 403 — another officer cannot confirm (not their fee)
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+{ "orNumber": "OR-1050" }
+
+### 400 — the OR number is required to confirm
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{}
+
+### 409 — OR number already recorded (OR-1001 was recorded above)
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "orNumber": "OR-1001" }
+
+### 200 — the owner confirms: answer is { submission, payment }
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "orNumber": "OR-1050" }
+
+### 409 — it was already confirmed
+POST {{baseUrl}}/submissions/{{submitOnline.response.body.$.id}}/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "orNumber": "OR-1051" }
+
+### 201 — a second submission, to reject
+# @name submitOnline2
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1002"
+}
+
+### 400 — a reason is required to reject
+POST {{baseUrl}}/submissions/{{submitOnline2.response.body.$.id}}/reject
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "reason": "" }
+
+### 403 — another officer cannot reject
+POST {{baseUrl}}/submissions/{{submitOnline2.response.body.$.id}}/reject
+Content-Type: application/json
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+{ "reason": "Not in our GCash history." }
+
+### 200 — the owner rejects with a reason
+POST {{baseUrl}}/submissions/{{submitOnline2.response.body.$.id}}/reject
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "reason": "No GCash transfer with this reference number. Please check and submit again." }
+
+### 409 — it was already rejected
+POST {{baseUrl}}/submissions/{{submitOnline2.response.body.$.id}}/reject
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "reason": "Again" }
+
+### 201 — after a rejection, the same reference number may be submitted again
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/submissions
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "studentName": "Andrea Mae Villanueva",
+  "studentId": "2024-01234",
+  "method": "GCash",
+  "amount": 280,
+  "referenceNumber": "GC-REF-1002"
+}
+
+### 404 — no submission with this id
+POST {{baseUrl}}/submissions/999/confirm
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "orNumber": "OR-1052" }
+
+### 400 — id is not a number
+POST {{baseUrl}}/submissions/abc/reject
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+{ "reason": "Not a real id" }
+
+############################################################
 # DELETE /api/payments/:id
 ############################################################
 
@@ -413,7 +663,7 @@ Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
 ### 401 — not logged in
 DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
 
-### 204 — the owner deletes the created fee
+### 204 — the owner deletes the created fee (its payments and online submissions go too)
 DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
 Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
