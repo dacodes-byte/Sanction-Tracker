@@ -90,7 +90,13 @@ const buildPaymentData = (fee) => {
 
   return {
     rows: payments.map((payment) => ({ ...payment, student: students[payment.studentId] })),
-    summary: { fee, ...summarizeCollection(fee, payments, today) },
+    summary: {
+      fee,
+      ...summarizeCollection(fee, payments, today),
+      // Same badge and "in 3 days" as the home page cards
+      dueStatus: getFeeDueStatus(fee.dueDate, today),
+      daysLeft: daysUntilDue(fee.dueDate, today),
+    },
     students,
   };
 };

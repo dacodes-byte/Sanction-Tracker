@@ -463,6 +463,18 @@ video {
   font-weight: 800;
 }
 
+/* Small line under a big number, e.g. the due status badge and "in 3 days" */
+.stat__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 /* Key number: orange-ink, because plain orange on grey is only 2.8:1 (large text needs 3:1) */
 .stat--accent dd { color: var(--orange-ink); font-size: 1.75rem; }
 
