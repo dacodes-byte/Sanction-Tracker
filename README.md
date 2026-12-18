@@ -1,6 +1,7 @@
 # Sanction Tracker
 
 A web system for DOrSU student organizations to post dues and sanctions, record who has paid (with OR number), and let members check their own payment status by student ID.
+Members can also tell the officer they paid by GCash, Maya or bank transfer; the officer checks it and confirms or rejects it. No money goes through the app.
 
 > ITPFE 1 — Web Systems and Technologies 2 · Final Project
 
@@ -52,11 +53,22 @@ You need **Node.js 22.9 or newer** (`node --version`).
 
 | Role | Email | Password | Can do |
 |---|---|---|---|
-| Officer | `officer@sanction.test` | `officer123` | Owns all the sample fees: can edit them, delete them and record payments |
-| Member | `member@sanction.test` | `member123` | Can view fees and payment status only |
+| Officer | `officer@sanction.test` | `officer123` | Owns all the sample fees: can edit them, delete them, record payments, and confirm or reject online payments |
+| Member | `member@sanction.test` | `member123` | Can view fees and payment status, and submit online payments (GCash, Maya, bank) for checking |
 
 You can also make new accounts on the **Register** page. An officer can only change the fees that
 they posted themselves.
+
+### Online payments (manual verification)
+
+The app never takes money. On a fee page a member sees the org's GCash, Maya or bank details (the officer
+types them on the fee form), pays in their own app, then submits the method, amount and **reference number**.
+The submission is **Pending** until the officer who owns the fee checks their own app and either
+**confirms** it (with the OR number they issue; it becomes a normal recorded payment) or **rejects** it
+with a reason the member can read. A reference number can only be used once (rejected ones can be sent again).
+
+If your `data/sanction-tracker.db` was made before this feature, the server adds the new fee columns
+when it starts; run `npm run seed` to also get the sample online submissions.
 
 ### Notes
 
@@ -78,6 +90,10 @@ they posted themselves.
 | DELETE | `/api/fees/:id` (also deletes its payments) | Owner | 204 | 400, 401, 403, 404 |
 | POST | `/api/fees/:id/payments` | Owner of the fee | 201 | 400, 401, 403, 404, 409 (OR number already used) |
 | DELETE | `/api/payments/:id` | Owner of the fee | 204 | 400, 401, 403, 404 |
+| GET | `/api/fees/:id/submissions` | Yes (owner: all; others: their own) | 200 | 400, 401, 404 |
+| POST | `/api/fees/:id/submissions` | Member | 201 | 400, 401, 403, 404, 409 (reference used) |
+| POST | `/api/submissions/:id/confirm` | Owner of the fee | 200 | 400, 401, 403, 404, 409 (already reviewed / OR used) |
+| POST | `/api/submissions/:id/reject` | Owner of the fee | 200 | 400, 401, 403, 404, 409 (already reviewed) |
 | POST | `/api/auth/register` | No | 201 | 400, 409 (email already used) |
 | POST | `/api/auth/login` | No | 200 | 400, 401 |
 | GET | `/api/auth/me` | Yes | 200 | 401 |
