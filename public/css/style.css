@@ -734,6 +734,11 @@ progress::-moz-progress-bar { background: var(--orange); }
 }
 
 /* Respect users who turn off animations */
+/* "View my dues" glides down to the list, unless the user asked for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fee-card { transition: none; }
   .fee-card:hover { transform: none; }

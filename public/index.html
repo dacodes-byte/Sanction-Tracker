@@ -22,8 +22,8 @@
       <nav aria-label="Main">
         <ul class="nav-list">
           <li><a href="index.html" aria-current="page">Fees</a></li>
-          <li><a href="fee-form.html">New fee</a></li>
           <li><a href="login.html">Log in</a></li>
+          <li><a href="register.html">Register</a></li>
         </ul>
       </nav>
     </div>
@@ -39,7 +39,10 @@
             Post fees, record payments with OR numbers, and let members check their own balance.
             No more “nagbayad na ako!” debates in the GC.
           </p>
-          <a class="btn btn-primary" href="fee-form.html">Post a new fee</a>
+          <!-- Visitors and members: jump to the list. HeroView (controller.js) shows "Post a new fee" to officers. -->
+          <div id="hero-actions">
+            <a class="btn btn-primary" href="#fees">View my dues</a>
+          </div>
         </div>
         <figure class="hero-media">
           <img src="media/hero.svg"
@@ -49,7 +52,7 @@
       </div>
     </section>
 
-    <section class="container section" aria-labelledby="fees-heading">
+    <section class="container section" id="fees" aria-labelledby="fees-heading">
       <div class="section-head">
         <h2 id="fees-heading">Current dues and sanctions</h2>
         <p class="muted" id="fee-count"></p>

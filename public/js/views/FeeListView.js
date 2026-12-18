@@ -1,5 +1,6 @@
 // FeeListView.js — the fee cards on the home page.
-// Data from the controller: an array of fees, each with paidCount and studentCount added.
+// Data from the controller: { fees, canPost }. Each fee has paidCount and studentCount added;
+// canPost (officers only) shows the "Post the first fee" button when the list is empty.
 import View from './View.js';
 import { formatPeso, formatDate, escapeHTML } from '../format.js';
 import { categoryTagHTML } from './helpers.js';
@@ -9,20 +10,22 @@ class FeeListView extends View {
   _countElement = document.querySelector('#fee-count');
   _errorMessage = 'Could not load the fees. Please refresh the page.';
 
-  render(fees) {
-    super.render(fees);
+  render(data) {
+    super.render(data);
+    const { fees } = data;
     this._countElement.textContent = `${fees.length} ${fees.length === 1 ? 'fee' : 'fees'} posted`;
   }
 
   _generateMarkup() {
-    if (this._data.length === 0) {
+    const { fees, canPost } = this._data;
+    if (fees.length === 0) {
       return `
         <li class="message">
           <p>Wala pang fees. No dues or sanctions posted yet.</p>
-          <a class="btn btn-primary" href="fee-form.html">Post the first fee</a>
+          ${canPost ? '<a class="btn btn-primary" href="fee-form.html">Post the first fee</a>' : ''}
         </li>`;
     }
-    return this._data.map((fee) => this._generateCard(fee)).join('');
+    return fees.map((fee) => this._generateCard(fee)).join('');
   }
 
   // escapeHTML on everything a user typed (title; category inside categoryTagHTML).

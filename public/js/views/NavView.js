@@ -5,7 +5,8 @@
 //   member     → Fees · (name) · Log out
 //   officer    → Fees · New fee · (name) · Log out
 //
-// Every page's HTML already has a logged-out menu, so the links still work without JavaScript.
+// Every page's HTML already has the logged-out menu (no "New fee"), so the links still work
+// without JavaScript and officer-only links are never shown to visitors.
 import View from './View.js';
 import { escapeHTML } from '../format.js';
 

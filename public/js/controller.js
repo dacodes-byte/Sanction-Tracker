@@ -24,6 +24,7 @@ import paymentFormView from './views/PaymentFormView.js';
 import feeFormView from './views/FeeFormView.js';
 import authView from './views/AuthView.js';
 import navView from './views/NavView.js';
+import heroView from './views/HeroView.js';
 import accountDetailsView from './views/AccountDetailsView.js';
 import submissionFormView from './views/SubmissionFormView.js';
 import submissionListView from './views/SubmissionListView.js';
@@ -46,7 +47,8 @@ const controlFeeList = async () => {
       return { ...fee, paidCount, studentCount };
     });
 
-    feeListView.render(fees);
+    // Only officers get the "Post the first fee" button when there are no fees
+    feeListView.render({ fees, canPost: model.getCurrentUser()?.role === 'officer' });
   } catch (error) {
     feeListView.renderError(error.message);
   }
@@ -303,7 +305,10 @@ const init = async () => {
   navView.addHandlerLogout(controlLogout);
 
   const { page } = document.body.dataset;
-  if (page === 'list') controlFeeList();
+  if (page === 'list') {
+    heroView.render(model.getCurrentUser()); // "Post a new fee" for officers, "View my dues" for others
+    controlFeeList();
+  }
   if (page === 'detail') initDetailPage();
   if (page === 'form') initFeeFormPage();
   if (page === 'login' || page === 'register') authView.addHandlerSubmit(controlAuth);
