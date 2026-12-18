@@ -67,8 +67,15 @@ The submission is **Pending** until the officer who owns the fee checks their ow
 **confirms** it (with the OR number they issue; it becomes a normal recorded payment) or **rejects** it
 with a reason the member can read. A reference number can only be used once (rejected ones can be sent again).
 
-If your `data/sanction-tracker.db` was made before this feature, the server adds the new fee columns
-when it starts; run `npm run seed` to also get the sample online submissions.
+The amount sent must be **exactly** the fee amount (no partial online payments). Item fees (Uniform or
+Other, e.g. merch) can tick **Allow quantity**: the member then picks a quantity and must send exactly
+amount × quantity; the form shows the total to send as they type.
+
+Student IDs use the format **YYYY-NNNN** (e.g. `2024-0123`).
+
+If your `data/sanction-tracker.db` was made before these features, the server adds the new columns and
+changes old 5-digit student IDs (e.g. `2024-01234` → `2024-1234`) when it starts; run `npm run seed` to
+also get the sample online submissions.
 
 ### Notes
 

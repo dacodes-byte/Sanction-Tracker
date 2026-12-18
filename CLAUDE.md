@@ -42,11 +42,13 @@ Only members submit online payments (officers → **403**).
 - **users**: name, email (required, unique), passwordHash (required), role (`officer` | `member`), orgName
 - **fees**: title, description, category (`Membership Due` | `Event Fee` | `Uniform` | `Sanction` | `Other`),
   amount (> 0), dueDate, penaltyPerDay (default 0), penaltyCap (default 0 = no cap),
-  gcashAccount / mayaAccount / bankAccount (optional text; empty = method not accepted), owner → users
+  gcashAccount / mayaAccount / bankAccount (optional text; empty = method not accepted),
+  allowQuantity (boolean, only for `Uniform` | `Other` = item fees such as merch; stored 0/1), owner → users
 - **payments**: fee → fees, studentName, studentId (format `YYYY-NNNN`, e.g. `2024-0123`),
   amountPaid (> 0), paidDate, orNumber, recordedBy → users
 - **payment_submissions** (online, manual verification): fee → fees, submittedBy → users, studentName, studentId,
-  method (`GCash` | `Maya` | `Bank transfer`), amount (> 0), referenceNumber (unique among non-rejected,
+  method (`GCash` | `Maya` | `Bank transfer`), quantity (1–20; always 1 unless the fee allows quantity),
+  amount (must equal fee amount × quantity exactly, compared in centavos), referenceNumber (unique among non-rejected,
   case-insensitive), status (`Pending` | `Confirmed` | `Rejected`), rejectReason, payment → payments (set on Confirm)
 Relationship: one officer has many fees; one fee has many payments and many submissions.
 In SQLite these are tables. Ids are `INTEGER PRIMARY KEY` (whole numbers — the A5 API already uses them).
@@ -66,7 +68,8 @@ Activity 6 replaces `store.js` with SQLite, keeping the same async function name
 - `getPaymentStatus(amountDue, totalPaid, dueDate, today)` → `"Paid" | "Partial" | "Unpaid" | "Overdue"`
 - `summarizeCollection(fee, payments)` → `{ collected, percent, paidCount }`
 - `validateFee(data)` / `validatePayment(data)` → cleaned data
-- `validateSubmission(data)` → `{ studentName, studentId, method, amount, referenceNumber }` (reference required,
+- `validateSubmission(data, fee)` → `{ studentName, studentId, method, quantity, amount, referenceNumber }` (reference required,
+  amount must be exactly `expectedTotal(fee.amount, quantity)`, quantity > 1 only if `fee.allowQuantity`;
   amount > 0, method in `PAYMENT_METHODS`); `validateConfirmation` (OR number) / `validateRejection` (reason);
   `acceptedMethods(fee)` → the methods whose account details are filled in
 Every function validates its inputs and **throws an Error with a clear message** for invalid values.
