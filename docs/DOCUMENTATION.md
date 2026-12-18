@@ -495,6 +495,49 @@ starts, `db.js` drops that 0 (`2024-01234` → `2024-1234`) and nothing is lost.
 
 📷 **SCREENSHOT** — fee form with "Allow quantity" ticked (Uniform): ![Allow quantity on the fee form](Screenshots/quantity-fee-form.png)
 
+### 7.9 Home page for first-time visitors
+
+We redesigned the home page (`index.html`) so a first-time visitor understands the system quickly.
+The API did not change; everything is worked out in the browser from the fees the page already loads.
+
+- **Hero.** A clearer headline ("Know who has paid, without the paper list.") and one line on what the
+  system does. The buttons depend on who is looking:
+
+  | Who | Hero buttons |
+  |---|---|
+  | Visitor (not logged in) | **Log in**, **Create account**, and a "See current dues" link |
+  | Member | **View my dues** (scrolls down to the fee list) |
+  | Officer | **Post a new fee** and **See all fees** |
+
+- **How it works.** Three numbered steps: an officer posts a fee, students pay (in person or by GCash,
+  Maya or bank transfer), and the officer confirms. It is shown only to visitors and hidden after login.
+- **Summary cards** (logged-in users only): fees posted, due soon (within 7 days) and past due date.
+  Officers also see how many fees they posted.
+- **Easier fee cards.** Each card has a due status badge (**Open**, **Due soon** or **Past due**) next
+  to the category, and a short line under the due date such as "tomorrow" or "18 days ago".
+
+The rules are pure functions in `logic.js` (no page code), so they can be tested on their own:
+
+```js
+export const getFeeDueStatus = (dueDate, today) => {
+  const days = daysUntilDue(dueDate, today);
+  if (days < 0) return 'Past due';
+  if (days <= DUE_SOON_DAYS) return 'Due soon'; // DUE_SOON_DAYS = 7
+  return 'Open';
+};
+```
+
+"In 3 days" comes from `Intl.RelativeTimeFormat` in `format.js`. The page uses three new views,
+`HeroView`, `HowItWorksView` and `HomeSummaryView`. Like every view they extend `View` and never
+import the model; the controller tells them who is logged in.
+
+We wrote **Past due** on fee cards, not "Overdue". In our app "Overdue" means a *student* still owes
+money. A fee past its due date may already be fully paid, so "Overdue" on the whole fee would be wrong.
+
+📷 **SCREENSHOT** — home page as a visitor on a laptop (hero buttons, How it works, fee cards with badges): ![Home page for a visitor](Screenshots/home-visitor.png)
+
+📷 **SCREENSHOT** — home page as a member on a phone (View my dues, summary cards): ![Home page for a member on a phone](Screenshots/home-member-phone.png)
+
 ## 8. API Documentation
 
 Base URL: `http://localhost:3000/api`. Errors always come back as `{ "error": "message" }`.
@@ -565,6 +608,7 @@ expected status code, also when run a second time.
 | Quantity | API: exact total, centavos off, quantity 0 / 2.5, quantity on a one-per-student fee, Sanction with quantity | 21 / 21 pass |
 | Quantity | Browser test: checkbox follows the category, live total, wrong amount refused, officer sees quantity | 26 / 26 pass, no console errors |
 | Student ID | Old 5-digit IDs refused (400); older database IDs converted on start | Pass |
+| Home page | Browser test as visitor, member and officer at phone (375 px) and laptop (1280 px) width: right buttons, steps, summary numbers match the badges, nothing wider than the screen | 23 / 23 pass, no console errors |
 
 ### 9.3 Code review (Activity 4)
 
@@ -622,6 +666,8 @@ changed it when it was wrong or did not fit our project.
 | A5 | Async fetch model | **Changed** the controller too | `fetch` is async, so not only the model could change |
 | A6 | A comment saying better-sqlite3 rejects extra values | **Rejected** | We tested it and it was wrong |
 | Online pay | Two rules we did not ask for: rejected reference numbers can be reused, and Confirm needs an OR number | **Kept** | Reusing a rejected reference lets a member fix a mistake; the OR number keeps every payment traceable to a receipt |
+| Quantity | A warning that the exact-amount rule stops partial and penalty payments online | **Kept** the exact-amount rule | Partial payments are recorded by the officer in person |
+| Home page | Due status badges for each fee card | **Changed** "Overdue" to "Past due" | "Overdue" means a student still owes; a fee past its due date may already be fully paid |
 
 **What we learned:** the AI is fast at writing code, but it can be confidently wrong (wrong comments,
 wrong contrast claims). Testing each claim ourselves and reading every line was the only way to be
