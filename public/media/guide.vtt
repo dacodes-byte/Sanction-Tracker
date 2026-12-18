@@ -1,8 +1,9 @@
 WEBVTT
 
 NOTE
-Captions for guide.mp4 (59 s). 0–8 s and 51–59 s: the intro and outro voice-over (spoken in
-Filipino, captioned in English). 8–51 s: a screen recording of the real website, with no sound.
+Captions for guide.mp4 (62 s). Intro (0–8 s) and outro voice-over: Filipino, captioned in English.
+Middle: a screen recording of the real website with a Taglish voice-over (edge-tts, fil-PH-BlessicaNeural).
+Lines in [brackets] describe the screen when nobody is speaking.
 
 00:00:00.000 --> 00:00:04.700
 Lost lists? Fights in the GC over who has already paid?
@@ -10,48 +11,41 @@ Lost lists? Fights in the GC over who has already paid?
 00:00:04.700 --> 00:00:08.000
 Relax, there's Sanction Tracker now. Here's how to use it.
 
-00:00:08.000 --> 00:00:12.600
-[No sound in this part]
-A member logs in with their email and password.
+00:00:08.350 --> 00:00:14.542
+First, log in. First time here? Tap Create account.
 
-00:00:12.700 --> 00:00:14.800
-The home page shows a summary: fees posted, due soon and past due.
+00:00:14.748 --> 00:00:18.372
+On the home page you see all the dues and sanctions right away,
 
-00:00:14.900 --> 00:00:18.300
-Each fee card shows the amount, the due date and a badge: Due soon, Past due or Open.
+00:00:18.372 --> 00:00:21.996
+each with a badge: Open, Due soon or Past due.
 
-00:00:18.400 --> 00:00:20.300
-The member opens the Org Polo Shirt fee.
+00:00:22.046 --> 00:00:24.212
+[The member opens the Org Polo Shirt fee.]
 
-00:00:20.400 --> 00:00:22.900
-"Pay online" shows where to send the money: GCash, Maya or bank transfer.
+00:00:24.262 --> 00:00:29.239
+Paying? Choose GCash, Maya or bank,
 
-00:00:22.900 --> 00:00:25.800
-The member enters their student ID, chooses GCash and types the reference number.
+00:00:29.239 --> 00:00:33.310
+enter the exact amount and the reference number. It's Pending right away.
 
-00:00:25.900 --> 00:00:30.000
-Quantity 2: the total to send becomes ₱900.00 (₱450.00 × 2). The member enters exactly ₱900 and submits.
+00:00:33.360 --> 00:00:38.762
+[Quantity 2, so the total is ₱900.00. The payment waits for the officer.]
 
-00:00:30.100 --> 00:00:32.400
-The payment is now Pending until the officer checks it.
+00:00:38.762 --> 00:00:43.285
+[The officer who posted the fee logs in and opens it.]
 
-00:00:32.500 --> 00:00:41.000
-Now the officer who posted this fee logs in and opens Org Polo Shirt.
+00:00:43.335 --> 00:00:49.719
+For officers: post a fee, check the reference number, then Confirm or Reject.
 
-00:00:41.100 --> 00:00:42.900
-"Online payments to check" lists the new GCash payment.
+00:00:49.769 --> 00:00:53.626
+[The payment is Confirmed and shows in the payments table as Paid.]
 
-00:00:43.000 --> 00:00:46.200
-After checking the reference number in GCash, the officer types the OR number and taps Confirm.
-
-00:00:46.300 --> 00:00:51.200
-The payment is Confirmed and appears in the payments table as Paid.
-
-00:00:51.250 --> 00:00:55.200
+00:00:53.626 --> 00:00:57.576
 No more lost lists, no more fights in the GC.
 
-00:00:55.200 --> 00:00:56.400
+00:00:57.576 --> 00:00:58.776
 Sanction Tracker.
 
-00:00:56.400 --> 00:00:59.250
+00:00:58.776 --> 00:01:01.626
 Paid. Tracked.
