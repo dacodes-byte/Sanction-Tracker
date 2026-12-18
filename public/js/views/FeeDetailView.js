@@ -1,5 +1,6 @@
 // FeeDetailView.js — top of the fee page: category, title, description, Edit and Delete.
-// Data from the controller: one fee object.
+// Data from the controller: one fee object plus canEdit (true only for the fee's owner).
+// Hiding the buttons is only for a clean screen; the server still refuses others (403).
 import View from './View.js';
 import { escapeHTML } from '../format.js';
 import { categoryTagHTML } from './helpers.js';
@@ -40,16 +41,21 @@ class FeeDetailView extends View {
   }
 
   _generateMarkup() {
-    const { id, title, description, category } = this._data;
+    const { id, title, description, category, ownerName, canEdit } = this._data;
+
+    const actions = canEdit
+      ? `<div class="actions">
+          <a class="btn btn-secondary" href="fee-form.html?id=${encodeURIComponent(id)}">Edit fee</a>
+          <button class="btn btn-danger" type="button" data-action="delete-fee">Delete fee</button>
+        </div>`
+      : '';
 
     return `
       ${categoryTagHTML(category)}
       <h1>${escapeHTML(title)}</h1>
       ${description ? `<p class="muted">${escapeHTML(description)}</p>` : ''}
-      <div class="actions">
-        <a class="btn btn-secondary" href="fee-form.html?id=${encodeURIComponent(id)}">Edit fee</a>
-        <button class="btn btn-danger" type="button" data-action="delete-fee">Delete fee</button>
-      </div>`;
+      <p class="posted-by">Posted by ${escapeHTML(ownerName)}</p>
+      ${actions}`;
   }
 }
 

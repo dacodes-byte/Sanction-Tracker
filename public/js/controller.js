@@ -8,6 +8,10 @@
 //
 // Activity 5: the model talks to the server, so its load/change functions are async.
 // The controller awaits them; nothing else about the flow changed.
+//
+// Activity 6: every page first asks the model who is logged in, and the controller
+// shows or hides officer-only parts. The SERVER is what really protects the data (401/403);
+// hiding buttons just keeps the screen honest.
 import * as model from './model.js';
 import { formatPeso } from './format.js';
 import { groupByStudent, summarizeStudent, summarizeCollection } from './logic.js';
@@ -19,6 +23,7 @@ import paymentListView from './views/PaymentListView.js';
 import paymentFormView from './views/PaymentFormView.js';
 import feeFormView from './views/FeeFormView.js';
 import authView from './views/AuthView.js';
+import navView from './views/NavView.js';
 
 // ?id=2 in the address bar → '2' (or null when there is none)
 const getIdFromUrl = () => new URLSearchParams(window.location.search).get('id');
@@ -66,8 +71,9 @@ const buildPaymentData = (fee) => {
 // Redraw only the parts that depend on payments. The form is NOT touched.
 const refreshPayments = (fee) => {
   const { rows, summary, students } = buildPaymentData(fee);
-  summaryView.update(summary);    // targeted: only changed numbers/attributes
-  paymentListView.render(rows);   // the table has no inputs, so a full redraw is safe
+  summaryView.update(summary); // targeted: only changed numbers/attributes
+  // The table has no inputs, so a full redraw is safe. Delete buttons only for the owner.
+  paymentListView.render({ payments: rows, canEdit: model.canChangeFee(fee) });
   return students;
 };
 
@@ -122,13 +128,25 @@ const initDetailPage = async () => {
     return;
   }
 
+  let canEdit;
   try {
     await model.loadFee(feeId); // 404 from the server → error message below
     const fee = model.getFee(feeId);
-    feeDetailView.render(fee);
+    canEdit = model.canChangeFee(fee); // only the officer who posted it
+    feeDetailView.render({ ...fee, canEdit });
     refreshPayments(fee);
   } catch (error) {
     showDetailError(error.message);
+    return;
+  }
+
+  if (!canEdit) {
+    // Members and visitors see status only (CLAUDE.md: "Members see status only")
+    paymentFormView.renderPageMessage(
+      model.getCurrentUser()
+        ? 'Only the officer who posted this fee can record payments for it.'
+        : 'Officers: log in to record payments for your fees.',
+    );
     return;
   }
 
@@ -152,6 +170,17 @@ const controlSaveFee = async (feeId, data) => {
 
 const initFeeFormPage = async () => {
   const feeId = getIdFromUrl();
+  const user = model.getCurrentUser();
+
+  // Only logged-in officers may post fees (the server answers 401/403 otherwise)
+  if (!user) {
+    feeFormView.renderPageMessage('Please log in as an officer to post or edit fees.');
+    return;
+  }
+  if (user.role !== 'officer') {
+    feeFormView.renderPageMessage('Only officers can post or edit fees.');
+    return;
+  }
 
   if (feeId) {
     try {
@@ -160,21 +189,45 @@ const initFeeFormPage = async () => {
       feeFormView.renderPageError(`This fee cannot be edited. ${error.message}`);
       return;
     }
-    feeFormView.showEditMode(model.getFee(feeId));
+    const fee = model.getFee(feeId);
+    if (!model.canChangeFee(fee)) {
+      feeFormView.renderPageMessage('Only the officer who posted this fee can edit it.');
+      return;
+    }
+    feeFormView.showEditMode(fee);
   }
 
   feeFormView.addHandlerSubmit((data) => controlSaveFee(feeId, data));
 };
 
-// ===================== Log in / register =====================
+// ===================== Log in / register / log out =====================
 
-const controlAuth = () => {
-  authView.renderMessage('Looks good! Accounts are added in the next version (Activity 6).');
+// login and register both save the token in the model, then go to the fee list
+const controlAuth = async (data) => {
+  try {
+    const isRegister = document.body.dataset.page === 'register';
+    if (isRegister) await model.register(data);
+    else await model.login(data);
+    window.location.assign('index.html');
+  } catch (error) {
+    // e.g. "Wrong email or password." — the typed email stays in the box
+    authView.renderError(error.message);
+  }
+};
+
+const controlLogout = () => {
+  model.logout();
+  window.location.assign('index.html');
 };
 
 // ===================== Start =====================
 
-const init = () => {
+const init = async () => {
+  // Who is logged in? Decides the menu and which buttons each page shows.
+  await model.loadCurrentUser();
+  navView.render(model.getCurrentUser());
+  navView.addHandlerLogout(controlLogout);
+
   const { page } = document.body.dataset;
   if (page === 'list') controlFeeList();
   if (page === 'detail') initDetailPage();

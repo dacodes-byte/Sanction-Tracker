@@ -189,6 +189,35 @@ video {
   font-weight: 700;
 }
 
+/* A6: logged-in menu — the user's name (plain text) and a Log out button styled like a link */
+.nav-list { flex-wrap: wrap; align-items: center; }
+
+.nav-user {
+  padding: var(--space-2) var(--space-3);
+  color: var(--silver);
+  font-weight: 700;
+}
+
+.nav-button {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--silver);
+  background: transparent;
+  border: 1px solid rgb(254 248 232 / 0.4);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.nav-button:hover { background: rgb(254 248 232 / 0.1); }
+
+/* Who posted a fee (fee page) */
+.posted-by {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 /* ---------- 5. Buttons ---------- */
 .btn {
   display: inline-flex;

@@ -1,6 +1,6 @@
 // PaymentListView.js — the "Payments recorded" table on the fee page.
-// Data from the controller: an array of payments, each with a `student` summary
-// ({ balance, penalty, status }) worked out by logic.js.
+// Data from the controller: { payments, canEdit }. Each payment has a `student` summary
+// ({ balance, penalty, status }) worked out by logic.js. Delete buttons only when canEdit.
 import View from './View.js';
 import { formatPeso, formatDate, escapeHTML } from '../format.js';
 
@@ -34,7 +34,9 @@ class PaymentListView extends View {
     // tabindex="-1": not in the Tab order, but focus() can move to it (see addHandlerDelete)
     const heading = `<h2 id="payments-heading" tabindex="-1">Payments recorded</h2>`;
 
-    if (this._data.length === 0) {
+    const { payments, canEdit } = this._data;
+
+    if (payments.length === 0) {
       return `${heading}<p class="message">Wala pang nagbayad. No payments recorded yet.</p>`;
     }
 
@@ -49,15 +51,15 @@ class PaymentListView extends View {
             <th scope="col" class="num">Amount paid</th>
             <th scope="col" class="num">Balance</th>
             <th scope="col">Status</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
+            ${canEdit ? '<th scope="col"><span class="visually-hidden">Actions</span></th>' : ''}
           </tr>
         </thead>
-        <tbody>${this._data.map((payment) => this._generateRow(payment)).join('')}</tbody>
+        <tbody>${payments.map((payment) => this._generateRow(payment, canEdit)).join('')}</tbody>
       </table>`;
   }
 
   // data-label is shown as the column name when the table turns into cards on phones
-  _generateRow({ id, studentName, studentId, amountPaid, paidDate, orNumber, student }) {
+  _generateRow({ id, studentName, studentId, amountPaid, paidDate, orNumber, student }, canEdit) {
     const penaltyNote = student.penalty > 0
       ? `<span class="cell-note">incl. ${formatPeso(student.penalty)} late penalty</span>`
       : '';
@@ -71,10 +73,10 @@ class PaymentListView extends View {
         <td data-label="Amount paid" class="num">${formatPeso(amountPaid)}</td>
         <td data-label="Balance" class="num"><div>${formatPeso(student.balance)}${penaltyNote}</div></td>
         <td data-label="Status">${statusBadge(student.status)}</td>
-        <td data-label="">
+        ${canEdit ? `<td data-label="">
           <button class="btn-link" type="button" data-delete-payment="${escapeHTML(id)}"
                   data-or-number="${or}" aria-label="Delete payment ${or} from ${name}">Delete</button>
-        </td>
+        </td>` : ''}
       </tr>`;
   }
 }

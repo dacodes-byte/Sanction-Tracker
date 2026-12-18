@@ -59,4 +59,9 @@ export default class FormView extends View {
   renderPageError(message) {
     super.renderError(message);
   }
+
+  // Same, for a calm explanation instead of an error (e.g. "Please log in first")
+  renderPageMessage(message) {
+    super.renderMessage(message);
+  }
 }
