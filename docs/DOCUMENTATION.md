@@ -3,7 +3,7 @@
   The official template was not in the repo, so the section titles below are our best match.
   Rename them to the exact template titles before exporting to PDF.
   Every "📷 SCREENSHOT" line marks where a picture goes. The images that already exist are linked;
-  the ones marked "TO TAKE" still need to be captured.
+  the one marked "TO TAKE" still needs to be captured.
 -->
 
 # Sanction Tracker
@@ -382,14 +382,17 @@ export const requireOwnFee = async (id, user) => {
 };
 ```
 
-The pages also hide Edit, Delete and the payment form from anyone who is not the owner. That is only
+The pages also hide Edit, Delete and the payment form from anyone who is not the owner. On the home page,
+officers see **"Post a new fee"** in the hero, while members and visitors see **"View my dues"**, which
+scrolls down to the "Current dues and sanctions" list (`HeroView.js`). The "New fee" menu link and the
+"Post the first fee" button are also shown to officers only. That is only
 for a clean screen; the server is what really blocks them.
 
 📷 **SCREENSHOT** — fee page logged in as the officer (Edit / Delete visible): ![Officer](Screenshots/a6-officer-login.png)
 
 📷 **SCREENSHOT** — the same fee page logged in as the member (no Edit / Delete, message instead of the form): ![Member](Screenshots/a6-member-view.png)
 
-📷 **SCREENSHOT — TO TAKE** — the Register page: `Screenshots/a6-register.png`
+📷 **SCREENSHOT** — the Register page: ![Register page](Screenshots/a6-register.png)
 
 ### 7.7 After Activity 6 — Online payment option (manual verification)
 
@@ -449,9 +452,9 @@ Who may do what: only **members** can submit (an officer gets **403**), and only
 the fee** can confirm or reject (anyone else gets **403**). Confirming or rejecting twice gives **409**.
 A member sees only their own submissions, never other students' reference numbers.
 
-📷 **SCREENSHOT — TO TAKE** — fee page as the member: "Where to send", the submit form and "Your submissions": `Screenshots/online-member.png`
+📷 **SCREENSHOT** — fee page as the member: "Where to send", the submit form and "Your submissions": ![Pay online as a member](Screenshots/online-member.png)
 
-📷 **SCREENSHOT — TO TAKE** — fee page as the officer: "Online payments to check" with Confirm / Reject: `Screenshots/online-review.png`
+📷 **SCREENSHOT** — fee page as the officer: "Online payments to check" with Confirm / Reject: ![Online payments to check](Screenshots/online-review.png)
 
 ### 7.8 Quantity for item fees, and the new student ID format
 
@@ -490,7 +493,7 @@ starts, `db.js` drops that 0 (`2024-01234` → `2024-1234`) and nothing is lost.
 
 📷 **SCREENSHOT — TO TAKE** — Pay online form for the polo shirt with Quantity 2 and "Total to send: ₱900.00 (₱450.00 × 2)": `Screenshots/quantity-total.png`
 
-📷 **SCREENSHOT — TO TAKE** — fee form with "Allow quantity" ticked (Uniform): `Screenshots/quantity-fee-form.png`
+📷 **SCREENSHOT** — fee form with "Allow quantity" ticked (Uniform): ![Allow quantity on the fee form](Screenshots/quantity-fee-form.png)
 
 ## 8. API Documentation
 
@@ -544,7 +547,7 @@ Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
 bottom in VS Code with REST Client. All 81 return the
 expected status code, also when run a second time.
 
-📷 **SCREENSHOT — TO TAKE** — REST Client showing a 403 response: `Screenshots/a6-requests-403.png`
+📷 **SCREENSHOT** — REST Client showing a 403 response: ![REST Client 403 response](Screenshots/a6-requests-403.png)
 
 ### 9.2 Other checks we ran
 
