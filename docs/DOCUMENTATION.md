@@ -173,7 +173,8 @@ Colors come from the team palette. We measured the contrast of every pair we use
 - Text on orange buttons is midnight, not white (white on this orange is too low-contrast).
 - Status is never shown by color alone: every badge also shows the word (Paid, Partial, Unpaid, Overdue).
 - Every input has a label, errors appear under the field, and messages use `aria-live`.
-- Mobile first: cards on phones, a table on wider screens.
+- Mobile first: cards on phones, a table on wider screens. Forms are one column on phones and two
+  columns on laptops (see 7.10).
 
 📷 **SCREENSHOT** — fee list on a phone and on a desktop: ![Fee list](Screenshots/a1-fee-list.png)
 
@@ -538,6 +539,43 @@ money. A fee past its due date may already be fully paid, so "Overdue" on the wh
 
 📷 **SCREENSHOT** — home page as a member on a phone (View my dues, summary cards): ![Home page for a member on a phone](Screenshots/home-member-phone.png)
 
+### 7.10 Desktop forms and editing the due date
+
+On phones every form is one column. From **900px** (laptop width) the forms look like desktop website
+forms: the form card is wider (880px instead of 560px) and related fields sit side by side.
+
+| Form | Side by side on a laptop | Full width |
+|---|---|---|
+| Post / edit fee | Title + Category, Amount + Due date, Per day late + Maximum penalty, GCash + Maya | Allow quantity, Description, Bank transfer |
+| Record a payment | Student name + Student ID, Amount paid + Date paid | OR number |
+| Pay online | Student name + Student ID, Payment method + Reference number, Quantity + Amount sent | "Total to send" line |
+| Register | Full name + Email, I am a… + Organization name, Password + Confirm password | — |
+| Log in | Email + Password | — |
+
+Each pair is wrapped in a `.field-row`, a CSS grid that only gets two columns on wide screens:
+
+```css
+.field-row { display: grid; gap: 0 var(--space-3); }   /* phone: one column */
+
+@media (min-width: 900px) {
+  .form-page { max-width: 880px; }
+  .field-row { grid-template-columns: 1fr 1fr; }        /* laptop: two columns */
+}
+```
+
+We moved each hint (for example "Format: YYYY-NNNN") from above its box to **under** it. If only one
+box in a pair has a hint, the two boxes still line up. On a laptop, the record-payment form now sits
+under the payments table instead of in a narrow side column, so it has room for two columns.
+
+**Editing the due date.** We checked that the owner can change a fee's due date with **Edit**. Members
+see the new date, the new badge (Open, Due soon or Past due) and "in 2 days" the next time they open
+or reload the page. The fee page only showed the date, so we added the same badge and "in 3 days"
+under it (`SummaryView.js`, using `getFeeDueStatus` and `daysUntilDue` from `logic.js`).
+
+📷 **SCREENSHOT** — the edit fee form on a laptop (two columns): ![Fee form on a laptop](Screenshots/forms-laptop.png)
+
+📷 **SCREENSHOT** — the same form on a phone (one column): ![Fee form on a phone](Screenshots/forms-phone.png)
+
 ## 8. API Documentation
 
 Base URL: `http://localhost:3000/api`. Errors always come back as `{ "error": "message" }`.
@@ -609,6 +647,7 @@ expected status code, also when run a second time.
 | Quantity | Browser test: checkbox follows the category, live total, wrong amount refused, officer sees quantity | 26 / 26 pass, no console errors |
 | Student ID | Old 5-digit IDs refused (400); older database IDs converted on start | Pass |
 | Home page | Browser test as visitor, member and officer at phone (375 px) and laptop (1280 px) width: right buttons, steps, summary numbers match the badges, nothing wider than the screen | 23 / 23 pass, no console errors |
+| Forms | All 5 forms at 1280, 900, 899 and 375 px: pairs side by side and lined up on laptops, stacked on phones, long fields full width, errors under the right field; officer moves a due date 3 times and the member sees the new date and badge on the home page and fee page | 75 / 75 pass, no console errors |
 
 ### 9.3 Code review (Activity 4)
 
@@ -668,6 +707,7 @@ changed it when it was wrong or did not fit our project.
 | Online pay | Two rules we did not ask for: rejected reference numbers can be reused, and Confirm needs an OR number | **Kept** | Reusing a rejected reference lets a member fix a mistake; the OR number keeps every payment traceable to a receipt |
 | Quantity | A warning that the exact-amount rule stops partial and penalty payments online | **Kept** the exact-amount rule | Partial payments are recorded by the officer in person |
 | Home page | Due status badges for each fee card | **Changed** "Overdue" to "Past due" | "Overdue" means a student still owes; a fee past its due date may already be fully paid |
+| Forms | A test saying the fee page did not show the new due date | **Rejected** the test, not the app | The test looked in the wrong part of the page; the date was there, only the badge was missing, which we then added |
 
 **What we learned:** the AI is fast at writing code, but it can be confidently wrong (wrong comments,
 wrong contrast claims). Testing each claim ourselves and reading every line was the only way to be
