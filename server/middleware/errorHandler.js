@@ -10,6 +10,12 @@ export const errorHandler = (error, req, res, next) => {
     return res.status(400).json({ error: 'The request body is not valid JSON.' });
   }
 
+  // The database refused a duplicate (e.g. two requests with the same OR number at
+  // the same moment, after both passed the controller's check)
+  if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    return res.status(409).json({ error: 'This record already exists.' });
+  }
+
   // Errors we created with httpError(status, message) carry their own status
   const status = error.status ?? 500;
 
