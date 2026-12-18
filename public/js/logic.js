@@ -8,6 +8,8 @@
 // something is wrong. The controller (directly, or through model.js) calls them inside
 // try/catch and shows error.message in a view.
 
+import { formatPeso } from './format.js'; // pure Intl formatting (no DOM), used in error messages
+
 export const FEE_CATEGORIES = ['Membership Due', 'Event Fee', 'Uniform', 'Sanction', 'Other'];
 export const STUDENT_ID_PATTERN = /^\d{4}-\d{4}$/; // e.g. 2024-0123 (year, dash, 4 digits)
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // something@something.something
@@ -19,6 +21,11 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const PAYMENT_METHODS = ['GCash', 'Maya', 'Bank transfer'];
 export const ACCOUNT_FIELDS = { GCash: 'gcashAccount', Maya: 'mayaAccount', 'Bank transfer': 'bankAccount' };
 export const SUBMISSION_STATUSES = ['Pending', 'Confirmed', 'Rejected'];
+
+// Item fees (uniforms and merch, which use the "Other" category) may let a student buy more
+// than one. Membership dues, event fees and sanctions are always quantity 1.
+export const QUANTITY_CATEGORIES = ['Uniform', 'Other'];
+export const MAX_QUANTITY = 20;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;      // e.g. 2026-09-30
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -231,6 +238,12 @@ export const validateFee = (data) => {
   requireNonNegative(penaltyPerDay, 'Penalty per day');
   requireNonNegative(penaltyCap, 'Maximum penalty');
 
+  // A checkbox sends "on" when ticked (FormData) and nothing when not; the API may send true
+  const allowQuantity = data.allowQuantity === true || data.allowQuantity === 'on' || data.allowQuantity === 'true';
+  if (allowQuantity && !QUANTITY_CATEGORIES.includes(category)) {
+    throw new Error('Quantity is only for Uniform or Other (merch) fees. Dues, event fees and sanctions are one per student.');
+  }
+
   // Optional: where members can send online payments, e.g. "0917 123 4567 (Carlo Reyes)".
   // An empty box means this fee does not accept that method.
   const accounts = {};
@@ -248,6 +261,7 @@ export const validateFee = (data) => {
     dueDate,
     penaltyPerDay: roundMoney(penaltyPerDay),
     penaltyCap: roundMoney(penaltyCap),
+    allowQuantity,
     ...accounts,
   };
 };
@@ -259,13 +273,25 @@ export const acceptedMethods = (fee) => {
 };
 
 /**
- * Checks a member's online payment submission. Returns
- * { studentName, studentId, method, amount, referenceNumber }. Throws on the FIRST problem.
+ * Price × quantity, in pesos. Counted in whole centavos so 0.1 + 0.2 style rounding
+ * errors cannot happen.   expectedTotal(450, 2) → 900
+ */
+export const expectedTotal = (feeAmount, quantity) => {
+  requirePositive(feeAmount, 'Fee amount');
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a whole number of 1 or more.');
+  return (Math.round(feeAmount * 100) * quantity) / 100;
+};
+
+/**
+ * Checks a member's online payment submission for this fee. Returns
+ * { studentName, studentId, method, quantity, amount, referenceNumber }. Throws on the FIRST problem.
+ * The amount must be EXACTLY fee amount × quantity (not one centavo more or less).
  * Whether the FEE accepts the method, and whether the reference number is new, need the
  * database, so the server checks those.
  */
-export const validateSubmission = (data) => {
+export const validateSubmission = (data, fee) => {
   if (!data || typeof data !== 'object') throw new Error('Payment details are missing.');
+  checkFee(fee);
 
   const studentName = cleanText(data.studentName);
   if (studentName.length < 2 || studentName.length > 100) {
@@ -282,14 +308,28 @@ export const validateSubmission = (data) => {
     throw new Error(`Payment method must be one of: ${PAYMENT_METHODS.join(', ')}.`);
   }
 
+  // An empty or missing quantity means 1 (fees without quantity do not show the box)
+  const quantity = String(data.quantity ?? '').trim() === '' ? 1 : Number(data.quantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+    throw new Error(`Quantity must be a whole number from 1 to ${MAX_QUANTITY}.`);
+  }
+  if (!fee.allowQuantity && quantity !== 1) {
+    throw new Error('This fee is one per student, so the quantity must be 1.');
+  }
+
   const amount = toNumber(data.amount);
   requirePositive(amount, 'Amount');
+  const total = expectedTotal(fee.amount, quantity);
+  if (Math.round(amount * 100) !== Math.round(total * 100)) {
+    const breakdown = quantity > 1 ? ` (${formatPeso(fee.amount)} × ${quantity})` : '';
+    throw new Error(`Amount must be exactly ${formatPeso(total)}${breakdown}.`);
+  }
 
   const referenceNumber = cleanText(data.referenceNumber);
   if (referenceNumber === '') throw new Error('Reference number is required.');
   if (referenceNumber.length > 40) throw new Error('Reference number must be 40 characters or less.');
 
-  return { studentName, studentId, method, amount: roundMoney(amount), referenceNumber };
+  return { studentName, studentId, method, quantity, amount: roundMoney(amount), referenceNumber };
 };
 
 /** Confirming a submission: the officer gives the OR number they issued. Returns { orNumber }. */
