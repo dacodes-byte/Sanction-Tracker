@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { FEE_CATEGORIES, USER_ROLES } from '../public/js/logic.js';
+import { FEE_CATEGORIES, USER_ROLES, PAYMENT_METHODS, SUBMISSION_STATUSES } from '../public/js/logic.js';
 
 const DB_FILE = process.env.DB_FILE || 'data/sanction-tracker.db';
 
@@ -45,6 +45,9 @@ db.exec(`
     due_date        TEXT    NOT NULL,
     penalty_per_day REAL    NOT NULL DEFAULT 0 CHECK (penalty_per_day >= 0),
     penalty_cap     REAL    NOT NULL DEFAULT 0 CHECK (penalty_cap >= 0),
+    gcash_account   TEXT    NOT NULL DEFAULT '',
+    maya_account    TEXT    NOT NULL DEFAULT '',
+    bank_account    TEXT    NOT NULL DEFAULT '',
     owner           INTEGER NOT NULL REFERENCES users(id),
     created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
   );
@@ -61,7 +64,42 @@ db.exec(`
     created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
   );
 
+  -- Online payments a member says they made (GCash, Maya, bank). NOT money we received:
+  -- the officer checks their own account, then confirms (→ a row in payments) or rejects.
+  CREATE TABLE IF NOT EXISTS payment_submissions (
+    id               INTEGER PRIMARY KEY,
+    fee_id           INTEGER NOT NULL REFERENCES fees(id) ON DELETE CASCADE,
+    submitted_by     INTEGER NOT NULL REFERENCES users(id),
+    student_name     TEXT    NOT NULL,
+    student_id       TEXT    NOT NULL,
+    method           TEXT    NOT NULL CHECK (method IN (${sqlList(PAYMENT_METHODS)})),
+    amount           REAL    NOT NULL CHECK (amount > 0),
+    reference_number TEXT    NOT NULL COLLATE NOCASE,
+    status           TEXT    NOT NULL DEFAULT 'Pending' CHECK (status IN (${sqlList(SUBMISSION_STATUSES)})),
+    reject_reason    TEXT    NOT NULL DEFAULT '',
+    payment_id       INTEGER REFERENCES payments(id) ON DELETE SET NULL, -- the payment made on Confirm
+    reviewed_by      INTEGER REFERENCES users(id),
+    submitted_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+    reviewed_at      TEXT
+  );
+
   -- Indexes make "all fees of this owner" and "all payments of this fee" fast
-  CREATE INDEX IF NOT EXISTS idx_fees_owner   ON fees(owner);
-  CREATE INDEX IF NOT EXISTS idx_payments_fee ON payments(fee_id);
+  CREATE INDEX IF NOT EXISTS idx_fees_owner        ON fees(owner);
+  CREATE INDEX IF NOT EXISTS idx_payments_fee      ON payments(fee_id);
+  CREATE INDEX IF NOT EXISTS idx_submissions_fee   ON payment_submissions(fee_id);
+
+  -- A reference number can be used only once. Rejected submissions do not count, so a
+  -- member whose submission was rejected (e.g. wrong amount) can send the same reference again.
+  -- (A "partial" index: it only covers the rows that match the WHERE.)
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_reference
+    ON payment_submissions(reference_number COLLATE NOCASE) WHERE status <> 'Rejected';
 `);
+
+// A database file made BEFORE online payments has a fees table without the account columns,
+// and CREATE TABLE IF NOT EXISTS does not change a table that exists. Add what is missing.
+const feeColumns = db.pragma('table_info(fees)').map((column) => column.name);
+['gcash_account', 'maya_account', 'bank_account'].forEach((column) => {
+  if (!feeColumns.includes(column)) {
+    db.exec(`ALTER TABLE fees ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`); // our own fixed names
+  }
+});

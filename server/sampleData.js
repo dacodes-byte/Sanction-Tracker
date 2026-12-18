@@ -41,6 +41,10 @@ export const fees = [
     dueDate: '2027-01-15',
     penaltyPerDay: 0,
     penaltyCap: 0,
+    // Made-up account details (not real accounts)
+    gcashAccount: '0900 000 0001 (Carlo Reyes)',
+    mayaAccount: '0900 000 0002 (Carlo Reyes)',
+    bankAccount: 'Sample Bank · Acct 0000-1234-5678 · BSIT Student Society',
   },
   {
     id: 4,
@@ -61,6 +65,7 @@ export const fees = [
     dueDate: '2026-12-20',
     penaltyPerDay: 0,
     penaltyCap: 0,
+    gcashAccount: '0900 000 0001 (Carlo Reyes)', // made up; only GCash for this one
   },
   {
     id: 6,
@@ -71,6 +76,10 @@ export const fees = [
     dueDate: '2026-12-19',
     penaltyPerDay: 0,
     penaltyCap: 0,
+    // Made-up account details (not real accounts)
+    gcashAccount: '0900 000 0001 (Carlo Reyes)',
+    mayaAccount: '0900 000 0002 (Carlo Reyes)',
+    bankAccount: 'Sample Bank · Acct 0000-1234-5678 · BSIT Student Society',
   },
 ];
 
@@ -87,4 +96,12 @@ export const payments = [
   { id: 9, feeId: 4, studentName: 'Jerome Lumbab', studentId: '2023-00342', amountPaid: 50, paidDate: '2026-11-20', orNumber: 'OR-0040' },
   { id: 10, feeId: 4, studentName: 'Princess Anne Gonzaga', studentId: '2025-03019', amountPaid: 50, paidDate: '2026-12-04', orNumber: 'OR-0041' },
   { id: 11, feeId: 6, studentName: 'Mark Anthony Sarmiento', studentId: '2022-00456', amountPaid: 100, paidDate: '2026-12-12', orNumber: 'OR-0050' },
+];
+
+// Online payment submissions from the sample member (user 2). They are claims, not money:
+// the officer checks the account, then confirms or rejects. Reference numbers are made up.
+export const submissions = [
+  { id: 1, feeId: 3, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'GCash', amount: 450, referenceNumber: '9011 2233 4455', status: 'Pending', rejectReason: '' },
+  { id: 2, feeId: 6, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'Maya', amount: 100, referenceNumber: 'MAYA-55102', status: 'Pending', rejectReason: '' },
+  { id: 3, feeId: 5, submittedBy: 2, studentName: 'Andrea Mae Villanueva', studentId: '2024-01234', method: 'GCash', amount: 10, referenceNumber: '9011 0000 1111', status: 'Rejected', rejectReason: 'The amount is ₱10.00 but the sanction is ₱20.00. Please send the rest and submit again.' },
 ];

@@ -26,6 +26,9 @@ const toFee = (row) =>
     dueDate: row.due_date,
     penaltyPerDay: row.penalty_per_day,
     penaltyCap: row.penalty_cap,
+    gcashAccount: row.gcash_account,
+    mayaAccount: row.maya_account,
+    bankAccount: row.bank_account,
     ownerId: row.owner,
     ownerName: row.owner_name, // from the JOIN with users
   };
@@ -40,6 +43,23 @@ const toPayment = (row) =>
     paidDate: row.paid_date,
     orNumber: row.or_number,
     recordedBy: row.recorded_by,
+  };
+
+const toSubmission = (row) =>
+  row && {
+    id: row.id,
+    feeId: row.fee_id,
+    submittedBy: row.submitted_by,
+    studentName: row.student_name,
+    studentId: row.student_id,
+    method: row.method,
+    amount: row.amount,
+    referenceNumber: row.reference_number,
+    status: row.status,
+    rejectReason: row.reject_reason,
+    paymentId: row.payment_id,
+    submittedAt: row.submitted_at,
+    reviewedAt: row.reviewed_at,
   };
 
 // ---------- Users ----------
@@ -99,8 +119,10 @@ export const findFee = async (id) => toFee(db.prepare(`${FEE_SELECT} WHERE fees.
 export const createFee = async (data, ownerId) => {
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO fees (title, description, category, amount, due_date, penalty_per_day, penalty_cap, owner)
-       VALUES (@title, @description, @category, @amount, @dueDate, @penaltyPerDay, @penaltyCap, @ownerId)`,
+      `INSERT INTO fees (title, description, category, amount, due_date, penalty_per_day, penalty_cap,
+                         gcash_account, maya_account, bank_account, owner)
+       VALUES (@title, @description, @category, @amount, @dueDate, @penaltyPerDay, @penaltyCap,
+               @gcashAccount, @mayaAccount, @bankAccount, @ownerId)`,
     )
     .run({ ...data, ownerId });
   return findFee(Number(lastInsertRowid));
@@ -111,7 +133,8 @@ export const updateFee = async (id, data) => {
   const { changes } = db
     .prepare(
       `UPDATE fees SET title = @title, description = @description, category = @category,
-         amount = @amount, due_date = @dueDate, penalty_per_day = @penaltyPerDay, penalty_cap = @penaltyCap
+         amount = @amount, due_date = @dueDate, penalty_per_day = @penaltyPerDay, penalty_cap = @penaltyCap,
+         gcash_account = @gcashAccount, maya_account = @mayaAccount, bank_account = @bankAccount
        WHERE id = @id`,
     )
     .run({ ...data, id });
@@ -144,3 +167,72 @@ export const createPayment = async (feeId, data, recordedBy) => {
 
 // Returns true if deleted
 export const deletePayment = async (id) => db.prepare('DELETE FROM payments WHERE id = ?').run(id).changes > 0;
+
+// ---------- Online payment submissions ----------
+// Newest first, so the officer sees the latest submissions at the top
+
+export const findSubmissionsForFee = async (feeId) =>
+  db.prepare('SELECT * FROM payment_submissions WHERE fee_id = ? ORDER BY id DESC').all(feeId).map(toSubmission);
+
+// Only the submissions this user sent (a member must not see other students' submissions)
+export const findSubmissionsForFeeBy = async (feeId, userId) =>
+  db
+    .prepare('SELECT * FROM payment_submissions WHERE fee_id = ? AND submitted_by = ? ORDER BY id DESC')
+    .all(feeId, userId)
+    .map(toSubmission);
+
+export const findSubmission = async (id) =>
+  toSubmission(db.prepare('SELECT * FROM payment_submissions WHERE id = ?').get(id)) ?? null;
+
+// Rejected submissions do not block a reference number (same rule as the unique index in db.js).
+// The column is COLLATE NOCASE, so "abc123" finds "ABC123".
+export const findActiveSubmissionByReference = async (referenceNumber) =>
+  toSubmission(
+    db
+      .prepare("SELECT * FROM payment_submissions WHERE reference_number = ? AND status <> 'Rejected'")
+      .get(referenceNumber),
+  ) ?? null;
+
+export const createSubmission = async (feeId, data, submittedBy) => {
+  const { lastInsertRowid } = db
+    .prepare(
+      `INSERT INTO payment_submissions (fee_id, submitted_by, student_name, student_id, method, amount, reference_number)
+       VALUES (@feeId, @submittedBy, @studentName, @studentId, @method, @amount, @referenceNumber)`,
+    )
+    .run({ ...data, feeId, submittedBy });
+  return findSubmission(Number(lastInsertRowid));
+};
+
+// Confirm = record a real payment AND mark the submission Confirmed. Both happen in ONE
+// transaction: if the payment cannot be saved (e.g. the OR number is used), nothing changes.
+// The payment's date is the day the member submitted it (server's local date).
+const confirmTransaction = db.transaction((submission, orNumber, reviewerId) => {
+  const { lastInsertRowid: paymentId } = db
+    .prepare(
+      `INSERT INTO payments (fee_id, student_name, student_id, amount_paid, paid_date, or_number, recorded_by)
+       SELECT fee_id, student_name, student_id, amount, date(submitted_at, 'localtime'), @orNumber, @reviewerId
+       FROM payment_submissions WHERE id = @id`,
+    )
+    .run({ id: submission.id, orNumber, reviewerId });
+  db.prepare(
+    `UPDATE payment_submissions
+     SET status = 'Confirmed', payment_id = @paymentId, reviewed_by = @reviewerId, reviewed_at = datetime('now')
+     WHERE id = @id`,
+  ).run({ id: submission.id, paymentId, reviewerId });
+  return Number(paymentId);
+});
+
+// Returns { submission, payment }
+export const confirmSubmission = async (submission, orNumber, reviewerId) => {
+  const paymentId = confirmTransaction(submission, orNumber, reviewerId);
+  return { submission: await findSubmission(submission.id), payment: await findPayment(paymentId) };
+};
+
+export const rejectSubmission = async (id, reason, reviewerId) => {
+  db.prepare(
+    `UPDATE payment_submissions
+     SET status = 'Rejected', reject_reason = @reason, reviewed_by = @reviewerId, reviewed_at = datetime('now')
+     WHERE id = @id`,
+  ).run({ id, reason, reviewerId });
+  return findSubmission(id);
+};
