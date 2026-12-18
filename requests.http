@@ -1,12 +1,115 @@
 # requests.http — tests for every API endpoint, success AND failure cases.
 #
-# How to use: install the "REST Client" extension in VS Code, run `npm start`,
-# then click "Send Request" above any request. Run them from top to bottom:
-# later requests use the id of the fee created in "createFee".
+# How to use: install the "REST Client" extension in VS Code, run `npm run seed`
+# once and then `npm start`, and click "Send Request" above any request.
+# Run them from TOP TO BOTTOM: later requests use the login tokens and the ids
+# saved by the requests named with "# @name".
 #
-# The data is in memory: restarting the server resets it to the sample data.
+# Activity 6: the data is in SQLite (data/sanction-tracker.db), so it stays after a
+# restart. Run `npm run seed` to go back to the sample data.
+#
+# Who may do what:
+#   no token                       → 401 on anything that changes data
+#   member                         → 403 when creating a fee
+#   an officer who is NOT the owner → 403 when changing someone else's fee or payments
 
 @baseUrl = http://localhost:3000/api
+
+############################################################
+# POST /api/auth/login and /register, GET /api/auth/me
+############################################################
+
+### 200 — log in as the sample officer (owns all sample fees). Token used below.
+# @name loginOfficer
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "officer@sanction.test",
+  "password": "officer123"
+}
+
+### 200 — log in as the sample member
+# @name loginMember
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@sanction.test",
+  "password": "member123"
+}
+
+### 401 — wrong password (same message as an unknown email)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "officer@sanction.test",
+  "password": "not-the-password"
+}
+
+### 400 — email and password are required
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{}
+
+### 201 — register a second officer ({{$timestamp}} makes the email new every run)
+# @name registerOtherOfficer
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bea Santos",
+  "email": "bea.{{$timestamp}}@sanction.test",
+  "password": "beasantos1",
+  "role": "officer",
+  "orgName": "Math Society"
+}
+
+### 409 — this email already has an account
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Another Carlo",
+  "email": "OFFICER@sanction.test",
+  "password": "whatever123",
+  "role": "member"
+}
+
+### 400 — password too short
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Short Password",
+  "email": "short@sanction.test",
+  "password": "123",
+  "role": "member"
+}
+
+### 400 — officers must give their organization
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "No Org",
+  "email": "noorg@sanction.test",
+  "password": "longenough1",
+  "role": "officer"
+}
+
+### 200 — who am I? (the officer; no passwordHash in the answer)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
+
+### 401 — no token
+GET {{baseUrl}}/auth/me
+
+### 401 — fake token
+GET {{baseUrl}}/auth/me
+Authorization: Bearer not.a.real.token
 
 ############################################################
 # GET /api/fees — list (with search, category, pages)
@@ -51,6 +154,7 @@ GET {{baseUrl}}/fees/999
 # @name createFee
 POST {{baseUrl}}/fees
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "title": "Department Week T-shirt",
@@ -62,9 +166,33 @@ Content-Type: application/json
   "penaltyCap": 30
 }
 
+### 401 — not logged in
+POST {{baseUrl}}/fees
+Content-Type: application/json
+
+{
+  "title": "Blocked fee",
+  "category": "Other",
+  "amount": 50,
+  "dueDate": "2027-02-15"
+}
+
+### 403 — members cannot post fees
+POST {{baseUrl}}/fees
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "title": "Blocked fee",
+  "category": "Other",
+  "amount": 50,
+  "dueDate": "2027-02-15"
+}
+
 ### 400 — amount must be greater than 0
 POST {{baseUrl}}/fees
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "title": "Free fee",
@@ -76,6 +204,7 @@ Content-Type: application/json
 ### 400 — missing title (the server reports the first problem it finds)
 POST {{baseUrl}}/fees
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "category": "Other",
@@ -86,6 +215,7 @@ Content-Type: application/json
 ### 400 — body is not valid JSON
 POST {{baseUrl}}/fees
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 { "title": "Broken
 
@@ -93,9 +223,45 @@ Content-Type: application/json
 # PUT /api/fees/:id — update
 ############################################################
 
-### 200 — change the created fee's amount
-PUT {{baseUrl}}/fees/{{createFee.response.body.id}}
+### 401 — not logged in
+PUT {{baseUrl}}/fees/{{createFee.response.body.$.id}}
 Content-Type: application/json
+
+{
+  "title": "Taken over",
+  "category": "Other",
+  "amount": 1,
+  "dueDate": "2027-02-15"
+}
+
+### 403 — another officer cannot edit this fee
+PUT {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+{
+  "title": "Taken over",
+  "category": "Other",
+  "amount": 1,
+  "dueDate": "2027-02-15"
+}
+
+### 403 — a member cannot edit it either
+PUT {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+{
+  "title": "Taken over",
+  "category": "Other",
+  "amount": 1,
+  "dueDate": "2027-02-15"
+}
+
+### 200 — the owner changes the created fee's amount
+PUT {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "title": "Department Week T-shirt",
@@ -108,8 +274,9 @@ Content-Type: application/json
 }
 
 ### 400 — category not allowed
-PUT {{baseUrl}}/fees/{{createFee.response.body.id}}
+PUT {{baseUrl}}/fees/{{createFee.response.body.$.id}}
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "title": "Department Week T-shirt",
@@ -121,6 +288,7 @@ Content-Type: application/json
 ### 404 — no fee with this id
 PUT {{baseUrl}}/fees/999
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "title": "Does not exist",
@@ -133,10 +301,36 @@ Content-Type: application/json
 # POST /api/fees/:id/payments — record a payment
 ############################################################
 
-### 201 — record a payment for the created fee
-# @name createPayment
-POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+### 401 — not logged in
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/payments
 Content-Type: application/json
+
+{
+  "studentName": "Pedro Penduko",
+  "studentId": "2023-09999",
+  "amountPaid": 50,
+  "paidDate": "2027-02-10",
+  "orNumber": "OR-1090"
+}
+
+### 403 — another officer cannot record payments on this fee
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/payments
+Content-Type: application/json
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+{
+  "studentName": "Pedro Penduko",
+  "studentId": "2023-09999",
+  "amountPaid": 50,
+  "paidDate": "2027-02-10",
+  "orNumber": "OR-1091"
+}
+
+### 201 — the owner records a payment for the created fee
+# @name createPayment
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/payments
+Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Juan Dela Cruz",
@@ -147,8 +341,9 @@ Content-Type: application/json
 }
 
 ### 400 — student ID in the wrong format
-POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/payments
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Juan Dela Cruz",
@@ -159,8 +354,9 @@ Content-Type: application/json
 }
 
 ### 409 — OR number already recorded (same OR, different case)
-POST {{baseUrl}}/fees/{{createFee.response.body.id}}/payments
+POST {{baseUrl}}/fees/{{createFee.response.body.$.id}}/payments
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Maria Santos",
@@ -173,6 +369,7 @@ Content-Type: application/json
 ### 404 — fee does not exist
 POST {{baseUrl}}/fees/999/payments
 Content-Type: application/json
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 {
   "studentName": "Juan Dela Cruz",
@@ -186,24 +383,43 @@ Content-Type: application/json
 # DELETE /api/payments/:id
 ############################################################
 
-### 204 — delete the payment created above
-DELETE {{baseUrl}}/payments/{{createPayment.response.body.id}}
+### 401 — not logged in
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.$.id}}
+
+### 403 — another officer cannot delete it
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.$.id}}
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+### 204 — the owner deletes the payment created above
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.$.id}}
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 ### 404 — already deleted (send this after the one above)
-DELETE {{baseUrl}}/payments/{{createPayment.response.body.id}}
+DELETE {{baseUrl}}/payments/{{createPayment.response.body.$.id}}
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 ### 400 — id is not a number
 DELETE {{baseUrl}}/payments/abc
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 ############################################################
 # DELETE /api/fees/:id — also deletes the fee's payments
 ############################################################
 
-### 204 — delete the created fee
-DELETE {{baseUrl}}/fees/{{createFee.response.body.id}}
+### 403 — another officer cannot delete this fee
+DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Authorization: Bearer {{registerOtherOfficer.response.body.$.token}}
+
+### 401 — not logged in
+DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+
+### 204 — the owner deletes the created fee
+DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 ### 404 — already deleted (send this after the one above)
-DELETE {{baseUrl}}/fees/{{createFee.response.body.id}}
+DELETE {{baseUrl}}/fees/{{createFee.response.body.$.id}}
+Authorization: Bearer {{loginOfficer.response.body.$.token}}
 
 ############################################################
 # Anything else
