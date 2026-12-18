@@ -124,6 +124,6 @@ The repo ships with placeholders. Drop in the real files:
 | File | What to put there |
 |---|---|
 | `public/media/hero.webp` | Hero photo (about 1280×840, under 200 KB). Then change `src="media/hero.svg"` to `src="media/hero.webp"` in `index.html` **and update the `alt` text** to describe the real photo. |
-| `public/media/guide.mp4` | 1-minute screen recording of the app (H.264 MP4, 720p). |
-| `public/media/guide.vtt` | Already written; edit the timings and lines to match what you say in the video. |
-| `public/media/guide-poster.svg` | Optional: replace with a still frame from the video. |
+| `public/media/guide.mp4` | Done: intro + screen recording of the real site + outro (H.264/AAC, 1280×720, 59 s). The intro and outro sources are kept in `video-src/`, which is not committed. |
+| `public/media/guide.vtt` | Done: English captions for the whole video. |
+| `public/media/guide-poster.webp` | Done: a still frame from the intro. |

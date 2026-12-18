@@ -14,3 +14,6 @@ data/
 *.db
 *.db-wal
 *.db-shm
+
+# Raw video sources for the guide (intro / outro); only public/media/guide.mp4 is committed
+video-src/
